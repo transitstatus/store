@@ -1,0 +1,17 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 4,
+      "geometry": { "type": "Point", "coordinates": [-70.24974000036057, 45.62431700003747] },
+      "properties": { "OBJECTID": 4, "RunToCountry": "CA", "LightsOff": "Yes" }
+    },
+    {
+      "type": "Feature",
+      "id": 14,
+      "geometry": { "type": "Point", "coordinates": [-84.40431000038082, 41.67708999968241] },
+      "properties": { "OBJECTID": 14, "RunToCountry": "US", "LightsOff": "No" }
+    }
+  ]
+}

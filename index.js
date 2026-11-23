@@ -44,6 +44,7 @@ fastify.after(() => {
   const only_testing = [
     //"gtfs_sch_acc", "southshore",
     //'gtfs_sch_acc', 'mbta'
+    //'cpkc_holiday'
     ];
   const exclude_from_root = [
     "gtfs_sch",
