@@ -195,12 +195,7 @@ const update = async () => {
       if (feature.properties.PerformanceStop != "Y") return; // stop shouldnt be shown
 
       const parsedTimes = parseStopTimes(feature.properties);
-
-      const showArrivalTime = parsedTimes.arrivalTime && nowNumber < parsedTimes.arrivalTime;
-      //const showEventStartTime = parsedTimes.eventStartTime && nowNumber < parsedTimes.eventStartTime;
-      //const showEventEndTime = parsedTimes.eventEndTime && nowNumber < parsedTimes.eventEndTime;
-      const showDepartureTime = parsedTimes.leaveTime && nowNumber < parsedTimes.leaveTime;
-
+      
       // creating stop
       if (
         (parsedTimes.arrivalTime || parsedTimes.leaveTime) &&
@@ -208,7 +203,7 @@ const update = async () => {
       ) {
         transitStatusObject.stations[feature.properties.OBJECTID] = {
           stationID: feature.properties.OBJECTID,
-          stationName: feature.properties.StopName,
+          stationName: feature.properties.Name,
           lat: Number(feature.geometry.coordinates[1]),
           lon: Number(feature.geometry.coordinates[0]),
           destinations: { Train: { trains: [] } }
@@ -228,7 +223,7 @@ const update = async () => {
       if (parsedTimes.arrivalTime || parsedTimes.leaveTime) {
         const prediction = {
           stationID: feature.properties.OBJECTID,
-          stationName: feature.properties.StopName,
+          stationName: feature.properties.Name,
           actualETA: timeToUse,
           rawETA: parsedTimes.arrivalTime ?? parsedTimes.leaveTime,
           arr: parsedTimes.arrivalTime,
@@ -273,13 +268,14 @@ const update = async () => {
     return transitStatusObject;
   } catch (e) {
     console.log("Error updating CPKC holiday:", e);
-    return false;
+    //return false;
     return {
       lastUpdated: 0,
       trains: {},
       stations: {},
       lines: {},
-      shitsFucked: { shitIsFucked: true, message: "There was an error fetching data from CPKC. This is us, not you." }
+      shitsFucked: { shitIsFucked: true, message: "There was an error fetching data from CPKC. This is us, not you." },
+      error: e.toString(),
     };
   }
 };
