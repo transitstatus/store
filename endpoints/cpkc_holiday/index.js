@@ -111,7 +111,7 @@ const update = async () => {
     const now = new Date();
     const nowNumber = now.valueOf();
 
-    //const trainData = await recursivelyRetryFetch(5);
+    const trainData = await recursivelyRetryFetch(5);
     //const trainData = { "type": "FeatureCollection", "features": [{ "type": "Feature", "id": 4, "geometry": { "type": "Point", "coordinates": [-70.98922999994089, 45.62174999984324] }, "properties": { "OBJECTID": 4, "RunToCountry": "CA", "last_event_tms": "1:19PM EST", "last_event_trstn_nm": "NANTES", "lat_nbr": 45.62175, "lngtd_nbr": -70.98923, "train_dir": "W", "lead_loco": "CP2249" } }, { "type": "Feature", "id": 14, "geometry": { "type": "Point", "coordinates": [-79.90167999975664, 43.25232300018597] }, "properties": { "OBJECTID": 14, "RunToCountry": "US", "last_event_tms": "1:19PM EST", "last_event_trstn_nm": "", "lat_nbr": 43.252323, "lngtd_nbr": -79.90168, "train_dir": "", "lead_loco": "CP2246" } }] }
     /*
     const trainData = {
@@ -195,7 +195,7 @@ const update = async () => {
       if (feature.properties.PerformanceStop != "Y") return; // stop shouldnt be shown
 
       const parsedTimes = parseStopTimes(feature.properties);
-      
+
       // creating stop
       if (
         (parsedTimes.arrivalTime || parsedTimes.leaveTime) &&
