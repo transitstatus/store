@@ -93,7 +93,7 @@ const recursivelyRetryFetch = async (i = 0) => {
   );
 
   const rawTrains = await fetch(
-    "https://gis.cpkcr.com/arcgisportal/sharing/servers/18da95b56c534c2298c4f3de823701b5/rest/services/HolidayTrain/CPKC_Holiday_Train_Tracker/MapServer/0/query?f=json&where=1%3D1&outFields=*&resultOffset=0",
+    "https://gis.cpkcr.com/arcgisportal/sharing/servers/18da95b56c534c2298c4f3de823701b5/rest/services/HolidayTrain/CPKC_Holiday_Train_Tracker/MapServer/0/query?f=geojson&where=1%3D1&outFields=*&resultOffset=0",
     defaultCreds
   );
 
