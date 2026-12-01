@@ -7,7 +7,15 @@ const recursivelyParseTrains = (h2) => {
 
   const thisConsistRaw = h2?.span?.["#text"];
 
-  if (thisConsistRaw) consists.push(thisConsistRaw.split("Cars: ")[1].replace(")", ""));
+  if (thisConsistRaw) {
+    let cars = thisConsistRaw.split("Cars: ")[1].replace(")", "");
+    let trainNum = thisConsistRaw.split('# ')[1].split(')')[0];
+
+    consists.push({
+      cars,
+      trainNum,
+    });
+  }
 
   if (h2?.h2) consists.push(...recursivelyParseTrains(h2?.h2));
 
@@ -22,8 +30,8 @@ const update = async (updateObject) => {
 
   if (!returnObject.consists) returnObject.consists = {};
 
-  //const STORE_URL = "https://store.transitstat.us";
-  const STORE_URL = 'http://localhost:3000';
+  const STORE_URL = "https://store.transitstat.us";
+  //const STORE_URL = "http://localhost:3000";
 
   try {
     const now = new Date();
@@ -55,14 +63,16 @@ const update = async (updateObject) => {
       const thisFetchConsists = recursivelyParseTrains(rawTrainParsed?.html?.body?.h2);
 
       thisFetchConsists.forEach((consist) => {
-        returnObject.consists[consist] = {
-          cars: consist.split("-"),
-          lastSeen: nowString,
-        };
+        returnObject.consists[consist.cars] = { cars: consist.cars.split("-"), lastSeen: nowString, lastSeenOn: consist.trainNum };
       });
 
       alreadyFetchedPairs[`${train.lineCode}-${nextToLastStop.stationID}-${lastStop.stationID}`] = true;
     }
+
+    setTimeout(() => {
+      // after updating the cache, ensuring theres a copy within the cdn
+      fetch('https://store.transitstat.us/metra_consists')
+    }, 3000);
 
     returnObject.lastUpdated = nowString;
     return returnObject;

@@ -57,19 +57,28 @@ const update = async () => {
         "https://gtfs.piemadd.com/data/metra/stops.json",
         "https://gtfs.piemadd.com/data/metra/routes.json",
         "http://localhost:3000/gtfs_sch_acc/metra/scheduledVehicles",
-        `https://gks.pgm.sh/api/v1/metra_christmas_sets?t=${Date.now()}`
+        `https://gks.pgm.sh/api/v1/multi/metra_christmas_cus,metra_christmas_up_onp,metra_christmas_up_other,metra_christmas_rock,metra_christmas_med,metra_christmas_bn?t=${Date.now()}`
       ].map((url) =>
         fetch(url)
           .then((res) => res.json())
           .catch((e) => {
             // likely pgm.sh getting blocked
-            console.log(url)
+            //console.log(url);
             console.log(e);
           })
       )
     );
 
-    const holidayVehiclesArray = !holidayVehicles || holidayVehicles.error ? [] : holidayVehicles.response.object;
+    let holidayVehiclesDict = {};
+    if (!holidayVehicles.error) {
+      Object.keys(holidayVehicles.response.object).forEach((key) => {
+        let info = null;
+        holidayVehicles.response.object[key].forEach((carNum, i) => {
+          if (i == 0) info = carNum;
+          if (i > 0) holidayVehiclesDict[carNum] = info;
+        });
+      });
+    }
 
     let transitStatus = { trains: {}, stations: {}, lines: {}, alerts: [] };
 
@@ -101,6 +110,9 @@ const update = async () => {
       const position = vehiclePositionsDict[train.tripUpdate?.vehicle?.id] ?? { latitude: 0, longitude: 0, bearing: 0 };
       delete vehiclePositionsDict[train.tripUpdate?.vehicle?.id];
 
+      const thisHolidayVehicleLabel = holidayVehiclesDict[train.tripUpdate?.vehicle?.id] ?? null;
+      const thisHolidayVehicleExists = thisHolidayVehicleLabel ? true : false;
+
       let finalTrain = {
         lat: position.latitude,
         lon: position.longitude,
@@ -115,7 +127,8 @@ const update = async () => {
         predictions: [],
         type: "train",
         extra: {
-          holidayChristmas: holidayVehiclesArray.includes(train.tripUpdate?.vehicle?.id),
+          holidayChristmas: thisHolidayVehicleExists,
+          info: thisHolidayVehicleLabel,
           cabCar: train.tripUpdate?.vehicle?.id,
           scheduleRelationship: train.tripUpdate?.trip?.scheduleRelationship,
           scheduleRelationshipEnum: scheduleRelationshipEnums[train.tripUpdate?.trip?.scheduleRelationship],
@@ -150,7 +163,7 @@ const update = async () => {
           lineColor: finalTrain.lineColor,
           lineTextColor: finalTrain.lineTextColor,
           destination: finalTrain.dest,
-          extra: { holidayChristmas: holidayVehiclesArray.includes(train.tripUpdate?.vehicle?.id) }
+          extra: { holidayChristmas: thisHolidayVehicleExists, info: thisHolidayVehicleLabel }
         });
       });
 
@@ -176,7 +189,8 @@ const update = async () => {
         predictions: [],
         type: "train",
         extra: {
-          holidayChristmas: holidayVehiclesArray.includes(vehicleID),
+          holidayChristmas: holidayVehiclesDict[vehicleID] ? true : false,
+          info: holidayVehiclesDict[vehicleID] ?? null,
           cabCar: vehicleID
           //scheduleRelationship: train.tripUpdate?.trip?.scheduleRelationship,
           //scheduleRelationshipEnum: scheduleRelationshipEnums[train.tripUpdate?.trip?.scheduleRelationship],

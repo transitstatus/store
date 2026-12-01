@@ -43,8 +43,7 @@ let topIPs = {};
 fastify.after(() => {
   const only_testing = [
     //"gtfs_sch_acc", "southshore",
-    //'gtfs_sch_acc', 'mbta'
-    //'cpkc_holiday'
+    //'gtfs_sch_acc', 'metra', 'metra_consists'
     ];
   const exclude_from_root = [
     "gtfs_sch",
