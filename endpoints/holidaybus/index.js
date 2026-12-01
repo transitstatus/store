@@ -157,7 +157,7 @@ const update = async () => {
   } catch (e) {
     console.log("Error updating holiday bus:", e)
     return {
-      lastUpdated: now.toISOString(),
+      lastUpdated: new Date().toISOString(),
       trains: {},
       stations: {},
       lines: {}
