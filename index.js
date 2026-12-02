@@ -44,7 +44,8 @@ fastify.after(() => {
   const only_testing = [
     //"gtfs_sch_acc", "southshore",
     //'gtfs_sch_acc', 'metra', 'metra_consists'
-    ];
+    //'gtfs_sch_acc', 'cta_trains'  
+  ];
   const exclude_from_root = [
     "gtfs_sch",
     "gtfs_sch_acc",

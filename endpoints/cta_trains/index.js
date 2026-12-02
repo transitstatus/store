@@ -102,7 +102,12 @@ const processData = async () => {
     const routesData = await fetch("https://gtfs.piemadd.com/data/cta/routes.json").then((res) => res.json());
     const stationsData = await fetch("https://gtfs.piemadd.com/data/cta/stops.json").then((res) => res.json());
 
-    let processedData = { transitStatus: { trains: {}, stations: {}, lines: {} }, tripIDToRunNumber: {}, alertsRaw: alertsData.toJSON()?.entity, train_blocks: [] };
+    let processedData = {
+      transitStatus: { trains: {}, stations: {}, lines: {} },
+      tripIDToRunNumber: {},
+      alertsRaw: alertsData.toJSON()?.entity,
+      train_blocks: []
+    };
     let positions = {};
     let cancelledTrains = {};
 
@@ -163,7 +168,14 @@ const processData = async () => {
     tripUpdatesData.entity.forEach((message) => {
       const trainID = message?.tripUpdate?.vehicle?.id;
 
-      if (!trainID || trainID.length > 3) return; // not a train
+      if (!trainID) return; // no id
+      if (trainID.length > 3) {
+        // probably a bus
+        if (trainID == "1225") {
+          // holiday train
+          if (/\d/.test(message?.tripUpdate?.trip?.routeId)) return;
+        } else return;
+      }
 
       processedData.tripIDToRunNumber[trainID] = message.tripUpdate?.trip?.tripId; // for reference later
 
@@ -256,9 +268,9 @@ const processData = async () => {
 
         const scheduledVehicle = scheduledVehicles[runNumber];
 
-        if (processedData.transitStatus.trains[processedData.tripIDToRunNumber[runNumber]]) return; // active train exists 
+        if (processedData.transitStatus.trains[processedData.tripIDToRunNumber[runNumber]]) return; // active train exists
         if (processedData.transitStatus.trains[runNumber]) return; // scheduled train exists
-        
+
         scheduledVehicle.predictions.forEach((stop, i) => {
           const parentStopID = stationsData[stop.stationID]?.parentStation;
           const stopPlatformName = stopPlatforms[stop.stationID]?.platformName ?? "Unknown";
@@ -292,8 +304,9 @@ const processData = async () => {
             return {
               ...predicition,
               stationID: stationsData[predicition.stationID]?.parentStation ?? predicition.stationID,
-              stationName: stationsData[stationsData[predicition.stationID]?.parentStation]?.stopName ?? predicition.stationName
-            }
+              stationName:
+                stationsData[stationsData[predicition.stationID]?.parentStation]?.stopName ?? predicition.stationName
+            };
           })
         };
       });
