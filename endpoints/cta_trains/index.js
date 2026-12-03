@@ -169,19 +169,15 @@ const processData = async () => {
       const trainID = message?.tripUpdate?.vehicle?.id;
 
       if (!trainID) return; // no id
-      if (trainID.length > 3) {
-        // probably a bus
-        if (trainID == "1225") {
-          // holiday train
-          if (/\d/.test(message?.tripUpdate?.trip?.routeId)) return;
-        } else return;
-      }
+      if (trainID.length > 3 && trainID != '1225') return;
 
       processedData.tripIDToRunNumber[trainID] = message.tripUpdate?.trip?.tripId; // for reference later
 
       const position = positions[trainID] ?? { lat: "0", lon: "0", heading: "0" };
       const isCancelled = message.tripUpdate?.trip?.scheduleRelationship == 3;
       const route = routesData[message.tripUpdate?.trip?.routeId];
+
+      if (route.routeType != '1') return;
 
       if (isCancelled) {
         cancelledTrains[message.tripUpdate?.trip?.tripId] = true;
