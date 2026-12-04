@@ -248,7 +248,7 @@ const processData = async () => {
           };
         }),
         type: "train",
-        extra: { holidayChristmas: trainID == 1225, holidayGay: trainID == 91999 }
+        extra: { holidayChristmas: trainID == 1225, holidayGay: trainID == 91999, trip_id: message.tripUpdate?.trip?.tripId }
       };
     });
 
