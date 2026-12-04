@@ -327,7 +327,7 @@ const processData = async () => {
             actualETA: stop.actualETA,
             noETA: false,
             realTime: false,
-            cancelled: cancelledTrains[runNumber] ?? undefined,
+            cancelled: cancelledTrains[runNumber] ? true : undefined,
             line: scheduledVehicle.line,
             lineCode: scheduledVehicle.lineCode,
             lineColor: scheduledVehicle.lineColor,
@@ -339,7 +339,7 @@ const processData = async () => {
 
         processedData.transitStatus.trains[runNumber] = {
           ...scheduledVehicle,
-          cancelled: cancelledTrains[runNumber] ?? undefined,
+          cancelled: cancelledTrains[runNumber] ? true : undefined,
           predictions: scheduledVehicle.predictions.map((predicition) => {
             return {
               ...predicition,
