@@ -103,7 +103,7 @@ const processData = async () => {
     const stationsData = await fetch("https://gtfs.piemadd.com/data/cta/stops.json").then((res) => res.json());
 
     let processedData = {
-      transitStatus: { trains: {}, stations: {}, lines: {} },
+      transitStatus: { trains: {}, stations: {}, lines: {}, alerts: [] },
       tripIDToRunNumber: {},
       alertsRaw: alertsData.toJSON()?.entity,
       train_blocks: []
@@ -169,7 +169,7 @@ const processData = async () => {
       const trainID = message?.tripUpdate?.vehicle?.id;
 
       if (!trainID) return; // no id
-      if (trainID.length > 3 && trainID != '1225') return;
+      if (trainID.length > 3 && trainID != "1225") return;
 
       processedData.tripIDToRunNumber[trainID] = message.tripUpdate?.trip?.tripId; // for reference later
 
@@ -177,7 +177,7 @@ const processData = async () => {
       const isCancelled = message.tripUpdate?.trip?.scheduleRelationship == 3;
       const route = routesData[message.tripUpdate?.trip?.routeId];
 
-      if (route.routeType != '1') return;
+      if (route.routeType != "1") return;
 
       if (isCancelled) {
         cancelledTrains[message.tripUpdate?.trip?.tripId] = true;
@@ -230,7 +230,7 @@ const processData = async () => {
               lineColor: route.routeColor,
               lineTextColor: route.routeTextColor,
               destination: destName,
-              extra: {}
+              extra: { holidayChristmas: trainID == 1225, holidayGay: trainID == 91999 }
             });
           }
 
@@ -255,13 +255,56 @@ const processData = async () => {
 
     processedData.transitStatus.lastUpdated = updated;
 
+    // alerts
+    processedData.transitStatus.alerts = alertsData.entity.map((alert) => {
+      const lineCode = alert.alert.informedEntity.length > 0 ? (alert.alert.informedEntity[0].routeId ?? null) : null;
+      const runNumber =
+        alert.alert.informedEntity.length > 0 ? (alert.alert.informedEntity[0].trip?.tripId ?? null) : null;
+      const stationID = alert.alert.informedEntity.length > 0 ? (alert.alert.informedEntity[0].stopId ?? null) : null;
+
+      const additionalRunNumbers = Object.keys(processedData.transitStatus.trains).filter((trainID) => {
+        const train = processedData.transitStatus.trains[trainID];
+        const stopIDs = train.predictions.map((prediction) => prediction.stationID);
+        if (lineCode == train.lineCode) return true;
+        if (stopIDs.includes(stationID)) return true;
+        return false;
+      });
+
+      const additionalStationIDs = Object.values(processedData.transitStatus.stations)
+        .filter((station) => {
+          const stationLines = Object.values(routesData)
+            .filter((line) => line.routeStations.includes(station.stationID))
+            .map((line) => line.routeID);
+          const stationTrains = Object.values(station.destinations).flatMap((direction) => direction.trains);
+
+          if (stationLines.includes(lineCode)) return true;
+          if (stationTrains.includes(runNumber)) return true;
+          return false;
+        })
+        .map((station) => station.stationID);
+
+      return {
+        id: alert.id,
+        lineCode,
+        runNumber,
+        stationID,
+        additionalRunNumbers,
+        additionalStationIDs,
+        title: alert.alert.headerText.translation[0].text,
+        message: alert.alert.descriptionText.translation[0].text
+          .replaceAll(/<[^>]*>/g, " ")
+          .replaceAll("&nbsp;", " ")
+          .replaceAll(/\s+/g, " ")
+          .trim()
+      };
+    });
+
+    //scheduled
     Object.keys(scheduledVehicles)
       .sort((aTrip, bTrip) => {
         return scheduledVehicles[aTrip].predictions[0].actualETA - scheduledVehicles[bTrip].predictions[0].actualETA;
       })
       .forEach((runNumber) => {
-        return; // data is unreliable
-
         const scheduledVehicle = scheduledVehicles[runNumber];
 
         if (processedData.transitStatus.trains[processedData.tripIDToRunNumber[runNumber]]) return; // active train exists
@@ -318,7 +361,7 @@ const processData = async () => {
       lines: {},
       stations: {},
       trains: {},
-      transitStatus: { trains: {}, stations: {}, lines: {} },
+      transitStatus: { trains: {}, stations: {}, lines: {}, alerts: [] },
       interval: 30000,
       lastUpdated: updated,
       versionNumberAPI: "2.0.0"
