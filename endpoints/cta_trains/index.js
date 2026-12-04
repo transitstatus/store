@@ -206,7 +206,7 @@ const processData = async () => {
         heading: parseFloat(position.heading),
         realTime: true,
         deadMileage: false,
-        isCancelled: false,
+        cancelled: isCancelled,
         line: route.routeLongName,
         lineCode: route.routeID,
         lineColor: route.routeColor,
@@ -225,12 +225,13 @@ const processData = async () => {
               actualETA: eta,
               noETA: isNaN(eta),
               realTime: true,
+              cancelled: isCancelled,
               line: route.routeLongName,
               lineCode: route.routeID,
               lineColor: route.routeColor,
               lineTextColor: route.routeTextColor,
               destination: destName,
-              extra: { holidayChristmas: trainID == 1225, holidayGay: trainID == 91999 }
+              extra: { holidayChristmas: trainID == 1225, holidayGay: trainID == 91999, trip_id: message.tripUpdate?.trip?.tripId }
             });
           }
 
@@ -326,7 +327,7 @@ const processData = async () => {
             actualETA: stop.actualETA,
             noETA: false,
             realTime: false,
-            isCancelled: cancelledTrains[runNumber] ?? false,
+            cancelled: cancelledTrains[runNumber] ?? false,
             line: scheduledVehicle.line,
             lineCode: scheduledVehicle.lineCode,
             lineColor: scheduledVehicle.lineColor,
@@ -338,7 +339,7 @@ const processData = async () => {
 
         processedData.transitStatus.trains[runNumber] = {
           ...scheduledVehicle,
-          isCancelled: cancelledTrains[runNumber] ?? false,
+          cancelled: cancelledTrains[runNumber] ?? false,
           predictions: scheduledVehicle.predictions.map((predicition) => {
             return {
               ...predicition,
