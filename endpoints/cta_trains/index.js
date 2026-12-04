@@ -181,7 +181,6 @@ const processData = async () => {
 
       if (isCancelled) {
         cancelledTrains[message.tripUpdate?.trip?.tripId] = true;
-        return;
       }
 
       let destName = position.destNm ?? "Unknown";
