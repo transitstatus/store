@@ -171,8 +171,6 @@ const processData = async () => {
       if (!trainID) return; // no id
       if (trainID.length > 3 && trainID != "1225") return;
 
-      processedData.tripIDToRunNumber[message.tripUpdate?.trip?.tripId] = trainID; // for reference later
-
       const position = positions[trainID] ?? { lat: "0", lon: "0", heading: "0" };
       const isCancelled = message.tripUpdate?.trip?.scheduleRelationship == 3;
       const route = routesData[message.tripUpdate?.trip?.routeId];
@@ -181,7 +179,10 @@ const processData = async () => {
 
       if (isCancelled) {
         cancelledTrains[message.tripUpdate?.trip?.tripId] = true;
+        return
       }
+
+      processedData.tripIDToRunNumber[message.tripUpdate?.trip?.tripId] = trainID; // for reference later
 
       let destName = position.destNm ?? "Unknown";
       const finalDestName = stationsData[position.destSt]?.stopName ?? "Unknown";
