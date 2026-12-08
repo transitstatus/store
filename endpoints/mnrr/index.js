@@ -149,8 +149,10 @@ const update = async () => {
 
       const isScheduled = lastUpdatedUnix + 1000 * 60 * 2 < tripStartTime.valueOf();
 
+      const trainRoute = staticRoutesData[train.tripUpdate?.trip?.routeId];
+
       const runNumber = trainNumber;
-      const isOutbound = parseInt(trainNumber) % 2 == 1;
+      const isOutbound = trainRoute.routeID > 2 ? parseInt(trainNumber) % 2 == 0 : parseInt(trainNumber) % 2 == 1;
       const trainDirection = isOutbound ? "Outbound" : "Inbound";
 
       if (train.tripUpdate?.trip?.scheduleRelationship == 3) {
@@ -172,10 +174,10 @@ const update = async () => {
         heading: 0, // MNRR doesnt have heading data
         realTime: !isScheduled,
         deadMileage: false,
-        line: staticRoutesData[train.tripUpdate?.trip?.routeId].routeLongName,
+        line: trainRoute.routeLongName,
         lineCode: train.tripUpdate?.trip?.routeId,
-        lineColor: staticRoutesData[train.tripUpdate?.trip?.routeId].routeColor,
-        lineTextColor: staticRoutesData[train.tripUpdate?.trip?.routeId].routeTextColor,
+        lineColor: trainRoute.routeColor,
+        lineTextColor: trainRoute.routeTextColor,
         dest: "Unknown Dest",
         predictions: [],
         type: "train",
@@ -193,7 +195,7 @@ const update = async () => {
       train.tripUpdate?.stopTimeUpdate?.reverse().forEach((stop, i) => {
         const actualStopID = staticStopsData[stop.stopId] ? stop.stopId : "99999";
 
-        if (i == 0) finalTrain.dest = transitStatus.stations[actualStopID].stopName;
+        if (i == 0) finalTrain.dest = transitStatus.stations[actualStopID].stationName;
 
         const arr = stop.arrival ? new Date(stop.arrival.time?.low).valueOf() : 0;
         const dep = stop.departure ? new Date(stop.departure.time?.low).valueOf() : 0;
