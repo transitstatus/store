@@ -58,7 +58,236 @@ const update = async () => {
     NYK: "NYP"
   };
 
+  const radarToGTFSCode = {
+    "5AN": 168,
+    "1AT": 99,
+    "0AR": 24,
+    "0BC": 46,
+    "5BF": 170,
+    "1BH": 85,
+    "4BE": 164,
+    "1BG": 57,
+    "4BV": 162,
+    "0BK": 44,
+    "1BW": 91,
+    "2BP": 140,
+    "1BX": 65,
+    "4CA": 161,
+    "1CQ": 83,
+    "0CS": 43,
+    "0CT": 37,
+    "2CC": 118,
+    "1CW": 68,
+    "1CF": 90,
+    "0HM": 33,
+    "4DN": 165,
+    "2DA": 128,
+    "5DB": 167,
+    "0DF": 23,
+    "1DO": 101,
+    "2EN": 133,
+    "2FF": 138,
+    "2FM": 188,
+    "1FW": 64,
+    "1FO": 56,
+    "0GA": 42,
+    "3GB": 153,
+    "0GD": 19,
+    "1GO": 88,
+    "0NY": 1,
+    "2GF": 136,
+    "2GN": 116,
+    "0GY": 20,
+    "1WI": 100,
+    "0HL": 4,
+    "2HS": 112,
+    "1HA": 72,
+    "0HS": 22,
+    "1HN": 80,
+    "0IV": 25,
+    "1KA": 86,
+    "2LA": 110,
+    "0LU": 17,
+    "2MA": 111,
+    "0MN": 40,
+    "0MB": 11,
+    "1ML": 54,
+    "4M7": 158,
+    "2MI": 145,
+    "0MH": 9,
+    "1MK": 84,
+    "1MP": 79,
+    "2ME": 105,
+    "1MW": 62,
+    "5NG": 171,
+    "3NC": 157,
+    "0NM": 49,
+    "2NH": 149,
+    "2SS": 151,
+    "2NR": 108,
+    "2NO": 127,
+    "1NW": 76,
+    "2OG": 121,
+    "0OS": 31,
+    "1PA": 97,
+    "1PW": 98,
+    "0PE": 39,
+    "2PH": 106,
+    "0PM": 29,
+    "1PV": 81,
+    "2PC": 115,
+    "0PO": 51,
+    "1PY": 89,
+    "4RD": 163,
+    "0RV": 16,
+    "2RS": 120,
+    "2RO": 129,
+    "2RY": 114,
+    "0SB": 30,
+    "1SC": 71,
+    "5SY": 169,
+    "2SN": 131,
+    "1BR": 94,
+    "2SP": 137,
+    "3SD": 154,
+    "0DV": 14,
+    "2SM": 124,
+    "2SR": 143,
+    "3TH": 155,
+    "0TT": 27,
+    "1TM": 176,
+    "1TR": 55,
+    "1TK": 66,
+    "0UH": 10,
+    "1VA": 78,
+    "1WF": 61,
+    "1WA": 177,
+    "5WB": 172,
+    "2WH": 190,
+    "2WP": 134,
+    "1WP": 74,
+    "1WG": 58,
+    "4WI": 160,
+    "1WN": 59,
+    "0YS": 622,
+    "0YK": 18
+  };
+
   let amtrakPlatforms = { BRP: {}, CRT: {}, NHV: {}, NRO: {}, NYP: {}, POU: {}, STM: {}, STS: {}, YNY: {} };
+  let mnrPlatforms = {
+    1: {},
+    4: {},
+    9: {},
+    10: {},
+    11: {},
+    14: {},
+    16: {},
+    17: {},
+    18: {},
+    19: {},
+    20: {},
+    22: {},
+    23: {},
+    24: {},
+    25: {},
+    27: {},
+    29: {},
+    30: {},
+    31: {},
+    33: {},
+    37: {},
+    39: {},
+    40: {},
+    42: {},
+    43: {},
+    44: {},
+    46: {},
+    49: {},
+    51: {},
+    54: {},
+    55: {},
+    56: {},
+    57: {},
+    58: {},
+    59: {},
+    61: {},
+    62: {},
+    64: {},
+    65: {},
+    66: {},
+    68: {},
+    71: {},
+    72: {},
+    74: {},
+    76: {},
+    78: {},
+    79: {},
+    80: {},
+    81: {},
+    83: {},
+    84: {},
+    85: {},
+    86: {},
+    88: {},
+    89: {},
+    90: {},
+    91: {},
+    94: {},
+    97: {},
+    98: {},
+    99: {},
+    100: {},
+    101: {},
+    105: {},
+    106: {},
+    108: {},
+    110: {},
+    111: {},
+    112: {},
+    114: {},
+    115: {},
+    116: {},
+    118: {},
+    120: {},
+    121: {},
+    124: {},
+    127: {},
+    128: {},
+    129: {},
+    131: {},
+    133: {},
+    134: {},
+    136: {},
+    137: {},
+    138: {},
+    140: {},
+    143: {},
+    145: {},
+    149: {},
+    151: {},
+    153: {},
+    154: {},
+    155: {},
+    157: {},
+    158: {},
+    160: {},
+    161: {},
+    162: {},
+    163: {},
+    164: {},
+    165: {},
+    167: {},
+    168: {},
+    169: {},
+    170: {},
+    171: {},
+    172: {},
+    176: {},
+    177: {},
+    188: {},
+    190: {},
+    622: {}
+  };
 
   try {
     const [tripUpdatesData, alertsData] = await Promise.all(
@@ -102,6 +331,12 @@ const update = async () => {
           if (!amtrakPlatforms[radarToAmtrakCode[stop.code]]) amtrakPlatforms[radarToAmtrakCode[stop.code]] = {}; // this also shouldnt happen
 
           amtrakPlatforms[radarToAmtrakCode[stop.code]][train.train_num] = stop.sign_track ?? "";
+        });
+      } else {
+        train?.details?.stops?.forEach((stop) => {
+          if (radarToGTFSCode[stop.code]) {
+            mnrPlatforms[radarToGTFSCode[stop.code]][train.train_num] = stop.sign_track;
+          }
         });
       }
 
@@ -206,7 +441,8 @@ const update = async () => {
           stationName: transitStatus.stations[actualStopID].stationName,
           actualETA: time,
           noETA: !time,
-          realTime: !isScheduled
+          realTime: !isScheduled,
+          platform: mnrPlatforms[stop.stopId]?.[trainNumber] ?? undefined
         });
 
         transitStatus.stations[stop.stopId].destinations[trainDirection].trains.push({
@@ -219,6 +455,7 @@ const update = async () => {
           lineColor: finalTrain.lineColor,
           lineTextColor: finalTrain.lineTextColor,
           destination: finalTrain.dest,
+          platform: mnrPlatforms[stop.stopId]?.[trainNumber] ?? undefined,
           extra: { holidayChristmas: isHolidayChristmas }
         });
       });
@@ -316,12 +553,21 @@ const update = async () => {
 
         if (transitStatus.trains[runNumber]) return; // train exists
         if (cancelledTrains[runNumber]) return; // cancelled - TODO handle this better
-        transitStatus.trains[runNumber] = scheduledVehicle;
+        transitStatus.trains[runNumber] = {
+          ...scheduledVehicle,
+          predictions: scheduledVehicle.predictions.map((stop) => {
+            return {
+              ...stop,
+              platform: mnrPlatforms[stop.stationID]?.[runNumber] ?? undefined
+            }
+          })
+        };
 
-        const trainDirection = parseInt(runNumber) % 2 == 0 ? "Outbound" : "Inbound";
+        const isOutbound = scheduledVehicle.lineCode > 2 ? parseInt(runNumber) % 2 == 0 : parseInt(runNumber) % 2 == 1;
+        const trainDirection = isOutbound ? "Outbound" : "Inbound";
 
         scheduledVehicle.predictions.forEach((stop) => {
-          const actualStopID = transitStatus.stations[stop.stationID] ? stop.stationID : '99999';
+          const actualStopID = transitStatus.stations[stop.stationID] ? stop.stationID : "99999";
 
           if (transitStatus.stations[actualStopID].destinations[trainDirection].trains.length > 12) return; // too much!
 
@@ -335,12 +581,18 @@ const update = async () => {
             lineColor: scheduledVehicle.lineColor,
             lineTextColor: scheduledVehicle.lineTextColor,
             destination: scheduledVehicle.dest,
+            platform: mnrPlatforms[stop.stationID]?.[runNumber] ?? undefined,
             extra: {}
           });
         });
       });
 
-    return { transitStatus, amtrakPlatforms: { stations: amtrakPlatforms }, lastUpdated: lastUpdated };
+    return {
+      transitStatus,
+      amtrakPlatforms: { stations: amtrakPlatforms },
+      mnrrPlatforms: { stations: mnrPlatforms },
+      lastUpdated: lastUpdated
+    };
   } catch (e) {
     console.log(e);
     return false;
