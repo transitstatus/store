@@ -12,7 +12,6 @@ const update = async () => {
   const FeedMessage = gtfsRealtimeRoot.lookupType("transit_realtime.FeedMessage");
 
   const lastUpdatedDate = new Date();
-  const lastUpdatedUnix = lastUpdatedDate.valueOf();
   const lastUpdated = lastUpdatedDate.toISOString();
 
   let cancelledTrains = {};
@@ -63,17 +62,121 @@ const update = async () => {
       { name: "ferries", types: ["4"], scheduled: ferrySchData }
     ];
 
-    const shouldUseTrainNumber = { 2: true };
     const shouldUseDirections = { 2: true };
     const shouldUseSchedules = { 2: true };
     const shouldRemoveLineFromRouteName = { 2: true };
+
+    const directionsSourceDict = {
+      0: [
+        { routes: ["Mattapan"], directions: { Outbound_Inbound: ["*"] } },
+        {
+          routes: ["Green-B", "Green-C", "Green-D", "Green-E"],
+          directions: {
+            Eastbound_Westbound: [
+              "place-mdftf",
+              "place-balsq",
+              "place-mgngl",
+              "place-esomr",
+              "place-lech",
+              "place-unsqu"
+            ],
+            Southbound_Northbound: ["place-north", "place-haeci", "place-gover", "place-pktrm", "place-boyls"],
+            Westbound_Eastbound: ["*"]
+          }
+        }
+      ],
+      1: [
+        { routes: ["Red", "Orange"], directions: { Southbound_Northbound: ["*"] } },
+        {
+          routes: ["Red"],
+          directions: {
+            Westbound_Eastbound: [
+              "place-aflcl",
+              "place-davis",
+              "place-harsq",
+              "place-cntsq",
+              "place-knncl",
+              "place-chmnl",
+              "place-pktrm",
+              "place-dwmxg",
+              "place-sstat"
+            ]
+          }
+        },
+        { routes: ["Blue"], directions: { Westbound_Eastbound: ["*"] } },
+        {
+          routes: ["Orange", "Red"],
+          directions: {
+            Outbound_Inbound: [
+              "place-asmnl",
+              "place-jfk",
+              "place-qnctr",
+              "place-brntn",
+              "NOW_ORANGE",
+              "place-fori",
+              "place-rugg",
+              "place-bbsta"
+            ],
+            Inbound_Outbound: ["place-mimnl", "place-ogmni"]
+          }
+        }
+      ],
+      2: [{ routes: ["*"], directions: { Outbound_Inbound: ["*"] } }],
+      4: [{ routes: ["*"], directions: { Ferry: ["*"] } }]
+    };
+
+    const trainNumberConversion = { 2: (tripID) => tripID.split("-")[2] };
+    const trainNumberToDirectionID = { 2: (tripID) => (1 - parseInt(tripID)) % 2 };
 
     const processFeed = (routeTypes, scheduledVehicles, disabled) => {
       let transitStatusV1 = { trains: {}, stations: {}, lines: {}, alerts: [] };
 
       if (disabled) return transitStatusV1;
 
-      // adding routes and stations
+      const directionsDict = {};
+
+      //preprocessing destinations into directionsDict
+      Object.values(staticRoutesData)
+        .filter((route) => routeTypes.includes(route.routeType))
+        .forEach((route) => {
+          let thisRouteStations = {};
+          let thisRouteWildcard = null;
+
+          //adding station IDs
+          route.routeStations.forEach((stationID) => {
+            thisRouteStations[stationID] = [];
+          });
+
+          //adding set directions
+          directionsSourceDict[route.routeType].forEach((directionsParentGroup) => {
+            if (directionsParentGroup.routes.includes(route.routeID) || directionsParentGroup.routes.includes("*")) {
+              Object.keys(directionsParentGroup.directions).forEach((directionsGroupKey) => {
+                const directionsGroupArray = directionsGroupKey.split("_");
+
+                // going through each station for this pair of destinations
+                directionsParentGroup.directions[directionsGroupKey].forEach((stationID) => {
+                  if (stationID == "*") {
+                    thisRouteWildcard = directionsGroupArray;
+                  } else {
+                    if (thisRouteStations[stationID]) {
+                      thisRouteStations[stationID].push(...directionsGroupArray);
+                    }
+                  }
+                });
+              });
+            }
+          });
+
+          //adding wildcard to any unset
+          route.routeStations.forEach((stationID) => {
+            if (Object.keys(thisRouteStations[stationID]).length == 0) thisRouteStations[stationID] = thisRouteWildcard;
+          });
+
+          //adding to full dict
+          directionsDict[route.routeID] = thisRouteStations;
+        });
+
+      // adding routes and stationsrouteType
       Object.values(staticRoutesData)
         .filter((route) => routeTypes.includes(route.routeType))
         .forEach((route) => {
@@ -101,14 +204,9 @@ const update = async () => {
             }
 
             //adding destinatons
-            if (shouldUseDirections[route.routeType]) {
-              transitStatusV1.stations[stopID].destinations["Inbound"] = { trains: [] };
-              transitStatusV1.stations[stopID].destinations["Outbound"] = { trains: [] };
-            } else {
-              route.destinations.forEach((destination) => {
-                transitStatusV1.stations[stopID].destinations[destination] = { trains: [] };
-              });
-            }
+            (directionsDict[route.routeID]?.[stopID] ?? []).forEach((direction) => {
+              transitStatusV1.stations[stopID].destinations[direction] = { trains: [] };
+            });
           });
         });
 
@@ -120,9 +218,9 @@ const update = async () => {
 
         if (!transitStatusV1.lines[trainRoute.routeID]) return; // route doesn't exist, likely wrong type
 
-        const runNumber = shouldUseTrainNumber[trainRoute.routeType]
-          ? train.tripUpdate?.trip?.tripId.split("-")[2]
-          : (vehicleTripToID[train.tripUpdate?.trip?.tripId] ?? train.tripUpdate?.trip?.tripId);
+        const runNumber = trainNumberConversion[trainRoute.routeType]
+          ? trainNumberConversion[trainRoute.routeType](train.tripUpdate?.trip?.tripId)
+          : train.tripUpdate?.trip?.tripId;
         if (!runNumber) return;
 
         const trainDestination =
@@ -130,11 +228,7 @@ const update = async () => {
           (train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId
             ? staticStopsData[train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId].stopName
             : "Unknown");
-        const trainDirection = shouldUseDirections[trainRoute.routeType]
-          ? parseInt(runNumber) % 2 == 0
-            ? "Inbound"
-            : "Outbound"
-          : trainDestination;
+        const trainDirection = train.tripUpdate?.trip?.directionId;
 
         if (train.tripUpdate?.trip?.scheduleRelationship == 3) {
           cancelledTrains[runNumber] = true;
@@ -188,6 +282,9 @@ const update = async () => {
               ? staticStopsData[stop.stopId]?.parentStation
               : stop.stopId;
 
+          const trainDirectionAtThisStop =
+              directionsDict[trainRoute.routeID]?.[actualStopID]?.[trainDirection];
+
           // stops are done in reverse order, which is why we can filter as we go instead of
           // checking and then filtering later
           if (time) trainHasValidStops = true;
@@ -202,7 +299,7 @@ const update = async () => {
           });
 
           if (transitStatusV1.stations[actualStopID]) {
-            transitStatusV1.stations[actualStopID].destinations[trainDirection].trains.push({
+            transitStatusV1.stations[actualStopID].destinations[trainDirectionAtThisStop].trains.push({
               runNumber: runNumber,
               actualETA: time,
               noETA: !time,
@@ -222,7 +319,7 @@ const update = async () => {
       });
 
       Object.keys(vehiclePositionsDict).forEach((vehicleID) => {
-        //console.log(vehicleID)
+        //console.log(vehicleID);
         return; // need to look into ids first
 
         const position = vehiclePositionsDict[vehicleID] ?? { latitude: 0, longitude: 0, bearing: 0 };
@@ -313,32 +410,37 @@ const update = async () => {
           const routeType = staticRoutesData[scheduledVehicle.lineCode].routeType;
           scheduledVehicle.extra.routeType = routeType;
 
-          const actualRunNumber = shouldUseTrainNumber[routeType] ? runNumber.split("-")[2] : runNumber;
+          const actualRunNumber = trainNumberConversion[routeType]
+            ? trainNumberConversion[routeType](runNumber)
+            : runNumber;
 
           if (transitStatusV1.trains[actualRunNumber]) return; // train exists
           if (cancelledTrains[actualRunNumber]) return; // cancelled - TODO handle this better
-          transitStatusV1.trains[actualRunNumber] = scheduledVehicle;
 
-          if (!shouldUseSchedules[routeType]) return;
+          if (shouldUseSchedules[routeType] !== true) return;
 
-          const trainDirection = shouldUseDirections[routeType]
-            ? parseInt(actualRunNumber) % 2 == 0
-              ? "Inbound"
-              : "Outbound"
-            : scheduledVehicle.dest;
+          const trainDirection = trainNumberToDirectionID[routeType]
+            ? trainNumberToDirectionID[routeType](actualRunNumber)
+            : 0;
 
           scheduledVehicle.predictions.forEach((stop) => {
             //adding stations to transitStatusV1 object
             if (!transitStatusV1.stations[stop.stationID]) return; // this is probably a bus or something
-            if (!transitStatusV1.stations[stop.stationID].destinations[trainDirection]) return; // edge case with stations?
 
-            if (transitStatusV1.stations[stop.stationID].destinations[trainDirection].trains.length > 12) return; // too much!
+            const trainDirectionAtThisStop =
+              directionsDict[scheduledVehicle.lineCode]?.[stop.stationID]?.[trainDirection];
 
-            transitStatusV1.stations[stop.stationID].destinations[trainDirection].trains.push({
+            if (!transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop]) return; // edge case with stations?
+
+            if (transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.length > 12)
+              return; // too much!
+
+            transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.push({
               runNumber: actualRunNumber,
               actualETA: stop.actualETA,
               noETA: false,
               realTime: false,
+              cancelled: cancelledTrains[actualRunNumber] ? true : undefined,
               line: scheduledVehicle.line,
               lineCode: scheduledVehicle.lineCode,
               lineColor: scheduledVehicle.lineColor,
@@ -347,13 +449,18 @@ const update = async () => {
               extra: { routeType }
             });
           });
+
+          transitStatusV1.trains[actualRunNumber] = {
+            ...scheduledVehicle,
+            cancelled: cancelledTrains[actualRunNumber] ? true : undefined
+          };
         });
 
       return transitStatusV1;
     };
 
     const [busFeed, trainFeed, ferryFeed] = feeds.map((feed) => {
-      return processFeed(feed.types, feed.scheduled, feed.name == "buses");
+      return processFeed(feed.types, feed.scheduled, feed.name == "buses" || feed.name == "ferries");
     });
 
     return { tsBusV1: busFeed, tsV1: trainFeed, tsFerryV1: ferryFeed, lastUpdated: lastUpdated };

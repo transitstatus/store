@@ -46,7 +46,7 @@ fastify.after(() => {
     //'gtfs_sch_acc', 'metra', 'metra_consists'
     //'gtfs_sch_acc', 'cta_trains'
     //'amtrak_fetch_proxy'
-    //'gtfs_sch_acc', 'mnrr'
+    //'gtfs_sch_acc', 'mbta'
   ];
   const exclude_from_root = [
     "gtfs_sch",
