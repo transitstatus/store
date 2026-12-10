@@ -183,7 +183,8 @@ const update = async () => {
 
           //adding wildcard to any unset
           route.routeStations.forEach((stationID) => {
-            if (!thisRouteStations[stationID] || Object.keys(thisRouteStations[stationID]).length == 0) thisRouteStations[stationID] = thisRouteWildcard;
+            if (!thisRouteStations[stationID] || Object.keys(thisRouteStations[stationID]).length == 0)
+              thisRouteStations[stationID] = thisRouteWildcard;
           });
 
           //adding to full dict
@@ -325,13 +326,17 @@ const update = async () => {
             realTime: !isScheduled,
             platform: platform ? platform : undefined
           });
-          
+
           if (transitStatusV1.stations[actualStopID]) {
             transitStatusV1.stations[actualStopID].destinations[trainDirectionAtThisStop].trains.push({
               runNumber: runNumber,
               actualETA: time,
               noETA: !time,
               realTime: !isScheduled,
+              displayNumber:
+                !isScheduled && trainNumberConversion[trainRoute.routeType]
+                  ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
+                  : undefined,
               platform: platform ? platform : undefined,
               line: finalTrain.line,
               lineCode: finalTrain.lineCode,
