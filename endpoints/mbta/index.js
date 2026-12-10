@@ -477,6 +477,7 @@ const update = async () => {
               actualETA: stop.actualETA,
               noETA: false,
               realTime: false,
+              displayNumber: scheduledVehicle.displayNumber,
               cancelled: cancelledTrains[actualRunNumber] ? true : undefined,
               line: scheduledVehicle.line,
               lineCode: scheduledVehicle.lineCode,
