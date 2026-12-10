@@ -117,7 +117,7 @@ const update = async () => {
               "place-rugg",
               "place-bbsta"
             ],
-            Inbound_Outbound: ["place-mimnl", "place-ogmni"]
+            Inbound_Outbound: ["place-mlmnl", "place-ogmnl"]
           }
         }
       ],
