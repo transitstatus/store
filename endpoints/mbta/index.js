@@ -115,7 +115,7 @@ const update = async () => {
               "place-knncl",
               "place-chmnl",
               "place-pktrm",
-              "place-dwmxg",
+              "place-dwnxg",
               "place-sstat"
             ]
           }
