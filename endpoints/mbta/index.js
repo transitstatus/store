@@ -335,10 +335,7 @@ const update = async () => {
               actualETA: time,
               noETA: !time,
               realTime: !isScheduled,
-              displayNumber:
-                (!isScheduled || shouldDisplayTrainNumOnScheduled[trainRoute.routeType]) && trainNumberConversion[trainRoute.routeType]
-                  ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
-                  : undefined,
+              displayNumber: finalTrain.displayNumber,
               platform: platform ? platform : undefined,
               line: finalTrain.line,
               lineCode: finalTrain.lineCode,
@@ -450,13 +447,14 @@ const update = async () => {
             ? trainNumberConversion[routeType](runNumber, null)
             : runNumber;
 
-          if (transitStatusV1.trains[actualRunNumber]) return; // train exists
-          if (cancelledTrains[actualRunNumber]) return; // cancelled - TODO handle this better
+          if (transitStatusV1.trains[runNumber]) return; // train exists
+          if (cancelledTrains[runNumber]) return; // cancelled - TODO handle this better
 
           if (shouldUseSchedules[routeType] !== true) return;
 
           if (shouldRemoveLineFromRouteName[routeType])
             scheduledVehicle.line = scheduledVehicle.line.replace(" Line", "");
+          if (shouldDisplayTrainNumOnScheduled[routeType]) scheduledVehicle.displayNumber = actualRunNumber;
 
           const trainDirection = trainNumberToDirectionID[routeType]
             ? trainNumberToDirectionID[routeType](actualRunNumber)
@@ -475,7 +473,7 @@ const update = async () => {
               return; // too much!
 
             transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.push({
-              runNumber: actualRunNumber,
+              runNumber: runNumber,
               actualETA: stop.actualETA,
               noETA: false,
               realTime: false,
@@ -489,9 +487,9 @@ const update = async () => {
             });
           });
 
-          transitStatusV1.trains[actualRunNumber] = {
+          transitStatusV1.trains[runNumber] = {
             ...scheduledVehicle,
-            cancelled: cancelledTrains[actualRunNumber] ? true : undefined
+            cancelled: cancelledTrains[runNumber] ? true : undefined
           };
         });
 
