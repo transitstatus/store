@@ -297,7 +297,7 @@ const update = async () => {
 
           finalTrain.predictions.push({
             stationID: actualStopID,
-            platform: platform ? platform : undefined,
+            stationName: staticStopsData[actualStopID].stopName,
             actualETA: time,
             noETA: !time,
             realTime: !isScheduled,
