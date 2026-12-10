@@ -2,9 +2,15 @@ const protobuf = require("protobufjs");
 
 require("dotenv").config();
 
-// checks to see if there is a shared element in either of the arrays
-const crossCheckTwoArrays = (array1, array2) => {
-  return array1.some((element) => array2.includes(element));
+const loadingValuesDict = {
+  1: "MANY_SEATS_AVAILABLE",
+  2: "FEW_SEATS_AVAILABLE",
+  3: "STANDING_ROOM_ONLY",
+  4: "CRUSHED_STANDING_ROOM_ONLY",
+  5: "FULL",
+  6: "NOT_ACCEPTING_PASSENGERS",
+  7: "NO_DATA_AVAILABLE",
+  8: "NOT_BOARDABLE"
 };
 
 const update = async () => {
@@ -30,9 +36,16 @@ const update = async () => {
     );
 
     let vehiclePositionsDict = {};
+    let vehicleConsists = {};
     let vehicleTripToID = {};
     let vehicleIDToTrip = {};
     vehiclePositionsData.entity.forEach((position) => {
+      if (position.id.startsWith("y")) return;
+
+      const consist = position.vehicle?.multiCarriageDetails ?? [
+        { label: position.vehicle?.vehicle?.id ?? "NULL", occupancyStatus: 7 }
+      ];
+
       if (position.vehicle) {
         if (position.vehicle.trip) {
           vehicleTripToID[position.vehicle.trip.tripId] = position.vehicle.vehicle.id;
@@ -42,6 +55,8 @@ const update = async () => {
           vehiclePositionsDict[position.vehicle.vehicle.id] = position.vehicle.position;
           vehicleIDToTrip[position.vehicle.vehicle.id] = position.vehicle.vehicle.label;
         }
+
+        vehicleConsists[position.vehicle.vehicle.id] = consist;
       }
     });
 
@@ -126,7 +141,11 @@ const update = async () => {
       4: [{ routes: ["*"], directions: { Ferry_Ferry: ["*"] } }]
     };
 
-    const trainNumberConversion = { 2: (tripID) => tripID.split("-")[2] };
+    const trainNumberConversion = {
+      0: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
+      1: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
+      2: (tripID, consist) => tripID.split("-")[2]
+    };
     const trainNumberToDirectionID = { 2: (tripID) => (1 - parseInt(tripID)) % 2 };
 
     const processFeed = (routeTypes, scheduledVehicles, disabled) => {
@@ -143,11 +162,6 @@ const update = async () => {
           let thisRouteStations = {};
           let thisRouteWildcard = null;
 
-          //adding station IDs
-          route.routeStations.forEach((stationID) => {
-            thisRouteStations[stationID] = [];
-          });
-
           //adding set directions
           directionsSourceDict[route.routeType].forEach((directionsParentGroup) => {
             if (directionsParentGroup.routes.includes(route.routeID) || directionsParentGroup.routes.includes("*")) {
@@ -159,9 +173,8 @@ const update = async () => {
                   if (stationID == "*") {
                     thisRouteWildcard = directionsGroupArray;
                   } else {
-                    if (thisRouteStations[stationID]) {
-                      thisRouteStations[stationID].push(...directionsGroupArray);
-                    }
+                    if (!thisRouteStations[stationID]) thisRouteStations[stationID] = [];
+                    thisRouteStations[stationID].push(...directionsGroupArray);
                   }
                 });
               });
@@ -170,7 +183,7 @@ const update = async () => {
 
           //adding wildcard to any unset
           route.routeStations.forEach((stationID) => {
-            if (Object.keys(thisRouteStations[stationID]).length == 0) thisRouteStations[stationID] = thisRouteWildcard;
+            if (!thisRouteStations[stationID] || Object.keys(thisRouteStations[stationID]).length == 0) thisRouteStations[stationID] = thisRouteWildcard;
           });
 
           //adding to full dict
@@ -219,9 +232,7 @@ const update = async () => {
 
         if (!transitStatusV1.lines[trainRoute.routeID]) return; // route doesn't exist, likely wrong type
 
-        const runNumber = trainNumberConversion[trainRoute.routeType]
-          ? trainNumberConversion[trainRoute.routeType](train.tripUpdate?.trip?.tripId)
-          : train.tripUpdate?.trip?.tripId;
+        const runNumber = train.tripUpdate?.trip?.tripId;
         if (!runNumber) return;
 
         const trainDestination =
@@ -243,6 +254,8 @@ const update = async () => {
           fake: true
         };
 
+        const consist = vehicleConsists[vehicleTripToID[train.tripUpdate?.trip?.tripId]];
+
         delete vehiclePositionsDict[vehicleTripToID[train.tripUpdate?.trip?.tripId]];
 
         const isScheduled = position.latitude == 0 && position.longitude == 0 && position.bearing == 0;
@@ -251,6 +264,10 @@ const update = async () => {
           lat: position.latitude,
           lon: position.longitude,
           heading: position.bearing,
+          displayNumber:
+            !isScheduled && trainNumberConversion[trainRoute.routeType]
+              ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
+              : undefined,
           realTime: !isScheduled,
           deadMileage: isScheduled,
           line: shouldRemoveLineFromRouteName[trainRoute.routeType]
@@ -264,7 +281,12 @@ const update = async () => {
           type: "train",
           extra: {
             holidayChristmas: false,
-            cabCar: vehicleTripToID[train.tripUpdate?.trip?.tripId],
+            cabCar: consist && consist.length > 0 ? consist[0].label : vehicleTripToID[train.tripUpdate?.trip?.tripId],
+            consist: consist
+              ? consist.map((car) => {
+                  return { type: null, number: car.label, loading: loadingValuesDict[car.occupancyStatus] };
+                })
+              : null,
             engine: null,
             routeType: trainRoute.routeType
           }
@@ -303,7 +325,7 @@ const update = async () => {
             realTime: !isScheduled,
             platform: platform ? platform : undefined
           });
-
+          
           if (transitStatusV1.stations[actualStopID]) {
             transitStatusV1.stations[actualStopID].destinations[trainDirectionAtThisStop].trains.push({
               runNumber: runNumber,
@@ -418,7 +440,7 @@ const update = async () => {
           scheduledVehicle.extra.routeType = routeType;
 
           const actualRunNumber = trainNumberConversion[routeType]
-            ? trainNumberConversion[routeType](runNumber)
+            ? trainNumberConversion[routeType](runNumber, null)
             : runNumber;
 
           if (transitStatusV1.trains[actualRunNumber]) return; // train exists
