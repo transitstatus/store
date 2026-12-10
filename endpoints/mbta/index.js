@@ -460,7 +460,7 @@ const update = async () => {
     };
 
     const [busFeed, trainFeed, ferryFeed] = feeds.map((feed) => {
-      return processFeed(feed.types, feed.scheduled, feed.name == "buses" || feed.name == "ferries");
+      return processFeed(feed.types, feed.scheduled, feed.name == "buses" || feed.name == "ferriesBACKON");
     });
 
     return { tsBusV1: busFeed, tsV1: trainFeed, tsFerryV1: ferryFeed, lastUpdated: lastUpdated };
