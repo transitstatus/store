@@ -122,7 +122,7 @@ const update = async () => {
         }
       ],
       2: [{ routes: ["*"], directions: { Outbound_Inbound: ["*"] } }],
-      4: [{ routes: ["*"], directions: { Ferry: ["*"] } }]
+      4: [{ routes: ["*"], directions: { Ferry_Ferry: ["*"] } }]
     };
 
     const trainNumberConversion = { 2: (tripID) => tripID.split("-")[2] };
@@ -282,8 +282,7 @@ const update = async () => {
               ? staticStopsData[stop.stopId]?.parentStation
               : stop.stopId;
 
-          const trainDirectionAtThisStop =
-              directionsDict[trainRoute.routeID]?.[actualStopID]?.[trainDirection];
+          const trainDirectionAtThisStop = directionsDict[trainRoute.routeID]?.[actualStopID]?.[trainDirection];
 
           // stops are done in reverse order, which is why we can filter as we go instead of
           // checking and then filtering later
@@ -460,7 +459,7 @@ const update = async () => {
     };
 
     const [busFeed, trainFeed, ferryFeed] = feeds.map((feed) => {
-      return processFeed(feed.types, feed.scheduled, feed.name == "buses" || feed.name == "ferriesBACKON");
+      return processFeed(feed.types, feed.scheduled, feed.name == "buses");
     });
 
     return { tsBusV1: busFeed, tsV1: trainFeed, tsFerryV1: ferryFeed, lastUpdated: lastUpdated };
