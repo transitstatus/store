@@ -266,7 +266,7 @@ const update = async () => {
           lon: position.longitude,
           heading: position.bearing,
           displayNumber:
-            !isScheduled && trainNumberConversion[trainRoute.routeType]
+            trainNumberConversion[trainRoute.routeType]
               ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
               : undefined,
           realTime: !isScheduled,
