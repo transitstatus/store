@@ -79,7 +79,7 @@ const update = async () => {
     ];
 
     const shouldUsePlatforms = { 2: true };
-    const shouldUseSchedules = { 2: true };
+    const shouldUseSchedules = { 2: true, 4: true };
     const shouldRemoveLineFromRouteName = { 2: true };
     const shouldDisplayTrainNumOnScheduled = { 2: true };
 

@@ -34,6 +34,6 @@
     ["mbta_bus", "mbta", 60],
     ["mbta_subway", "mbta", 60],
     ["mbta_cr", "mbta"],
-    ["mbta_ferry", "mbta", 60]
+    ["mbta_ferry", "mbta", 720]
   ]
 }
