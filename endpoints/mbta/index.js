@@ -265,10 +265,9 @@ const update = async () => {
           lat: position.latitude,
           lon: position.longitude,
           heading: position.bearing,
-          displayNumber:
-            trainNumberConversion[trainRoute.routeType]
-              ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
-              : undefined,
+          displayNumber: trainNumberConversion[trainRoute.routeType]
+            ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
+            : undefined,
           realTime: !isScheduled,
           deadMileage: isScheduled,
           line: shouldRemoveLineFromRouteName[trainRoute.routeType]
@@ -333,10 +332,9 @@ const update = async () => {
               actualETA: time,
               noETA: !time,
               realTime: !isScheduled,
-              displayNumber:
-                !isScheduled && trainNumberConversion[trainRoute.routeType]
-                  ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
-                  : undefined,
+              displayNumber: trainNumberConversion[trainRoute.routeType]
+                ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
+                : undefined,
               platform: platform ? platform : undefined,
               line: finalTrain.line,
               lineCode: finalTrain.lineCode,
