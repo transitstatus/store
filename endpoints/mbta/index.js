@@ -148,7 +148,7 @@ const update = async () => {
       2: (tripID, consist) => tripID.split("-")[2],
       4: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID)
     };
-    const trainNumberToDirectionID = { 2: (tripID) => (1 - parseInt(tripID)) % 2 };
+    const trainNumberToDirectionID = { 2: (tripID) => (1 - (parseInt(tripID) % 2)) };
 
     const processFeed = (routeTypes, scheduledVehicles, disabled) => {
       let transitStatusV1 = { trains: {}, stations: {}, lines: {}, alerts: [] };
