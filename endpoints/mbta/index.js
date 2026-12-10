@@ -453,6 +453,9 @@ const update = async () => {
 
           if (shouldUseSchedules[routeType] !== true) return;
 
+          if (shouldRemoveLineFromRouteName[routeType])
+            scheduledVehicle.line = scheduledVehicle.line.replace(" Line", "");
+
           const trainDirection = trainNumberToDirectionID[routeType]
             ? trainNumberToDirectionID[routeType](actualRunNumber)
             : 0;
