@@ -98,7 +98,8 @@ const updateFeed = async (feed, staticFeed, maxMinutes) => {
             stationName: stopData.stopName,
             actualETA: currentTimeDiff,
             noETA: false,
-            realTime: false
+            realTime: false,
+            headsign,
           });
         });
       });

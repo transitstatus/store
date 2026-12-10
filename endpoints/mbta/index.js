@@ -146,7 +146,7 @@ const update = async () => {
       0: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
       1: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
       2: (tripID, consist) => tripID.split("-")[2],
-      4: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
+      4: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID)
     };
     const trainNumberToDirectionID = { 2: (tripID) => (1 - parseInt(tripID)) % 2 };
 
@@ -227,6 +227,20 @@ const update = async () => {
           });
         });
 
+      // grabbing headsigns because jeff wants them in the tracking
+      let headsignsPerVehicleAndStation = {};
+      const sortedScheduledVehicleNumbers = Object.keys(scheduledVehicles).sort((aTrip, bTrip) => {
+        return scheduledVehicles[aTrip].predictions[0].actualETA - scheduledVehicles[bTrip].predictions[0].actualETA;
+      });
+      sortedScheduledVehicleNumbers.forEach((runNumber) => {
+        const train = scheduledVehicles[runNumber];
+
+        headsignsPerVehicleAndStation[runNumber] = {};
+        train.predictions.forEach(
+          (station) => (headsignsPerVehicleAndStation[runNumber][station.stationID] = station.headsign)
+        );
+      });
+
       //adding trains to transitStatusV1 object
       tripUpdatesData.entity.forEach((train, i) => {
         if (train.vehicle) return; // position
@@ -238,9 +252,13 @@ const update = async () => {
         const runNumber = train.tripUpdate?.trip?.tripId;
         if (!runNumber) return;
 
-        const trainDestination = train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId
-          ? staticStopsData[train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId].stopName
-          : (trainRoute.routeTrips[train.tripUpdate?.trip?.tripId]?.headsign ?? "Unknown");
+
+        const finalStopID = train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId;
+        const currentTrainHeadsignOrDestination =
+          (headsignsPerVehicleAndStation[runNumber]?.[train.tripUpdate?.stopTimeUpdate?.[0].stopId] ??
+          finalStopID)
+            ? staticStopsData[finalStopID].stopName
+            : (trainRoute.routeTrips[train.tripUpdate?.trip?.tripId]?.headsign ?? "Unknown");
         const trainDirection = train.tripUpdate?.trip?.directionId;
 
         if (train.tripUpdate?.trip?.scheduleRelationship == 3) {
@@ -278,7 +296,7 @@ const update = async () => {
           lineCode: train.tripUpdate?.trip?.routeId,
           lineColor: trainRoute.routeColor,
           lineTextColor: trainRoute.routeTextColor,
-          dest: trainDestination,
+          dest: currentTrainHeadsignOrDestination,
           predictions: [],
           type: "train",
           extra: {
@@ -340,7 +358,7 @@ const update = async () => {
               lineCode: finalTrain.lineCode,
               lineColor: finalTrain.lineColor,
               lineTextColor: finalTrain.lineTextColor,
-              destination: finalTrain.dest,
+              destination: headsignsPerVehicleAndStation[runNumber]?.[actualStopID] ?? finalTrain.dest,
               extra: { routeType: trainRoute.routeType }
             });
           }
@@ -432,66 +450,62 @@ const update = async () => {
 
       transitStatusV1.lastUpdated = lastUpdated;
 
-      Object.keys(scheduledVehicles)
-        .sort((aTrip, bTrip) => {
-          return scheduledVehicles[aTrip].predictions[0].actualETA - scheduledVehicles[bTrip].predictions[0].actualETA;
-        })
-        .forEach((runNumber) => {
-          const scheduledVehicle = scheduledVehicles[runNumber];
+      sortedScheduledVehicleNumbers.forEach((runNumber) => {
+        const scheduledVehicle = scheduledVehicles[runNumber];
 
-          const routeType = staticRoutesData[scheduledVehicle.lineCode].routeType;
-          scheduledVehicle.extra.routeType = routeType;
+        const routeType = staticRoutesData[scheduledVehicle.lineCode].routeType;
+        scheduledVehicle.extra.routeType = routeType;
 
-          const actualRunNumber = trainNumberConversion[routeType]
-            ? trainNumberConversion[routeType](runNumber, null)
-            : runNumber;
+        const actualRunNumber = trainNumberConversion[routeType]
+          ? trainNumberConversion[routeType](runNumber, null)
+          : runNumber;
 
-          if (transitStatusV1.trains[runNumber]) return; // train exists
-          if (cancelledTrains[runNumber]) return; // cancelled - TODO handle this better
+        if (transitStatusV1.trains[runNumber]) return; // train exists
+        if (cancelledTrains[runNumber]) return; // cancelled - TODO handle this better
 
-          if (shouldUseSchedules[routeType] !== true) return;
+        if (shouldUseSchedules[routeType] !== true) return;
 
-          if (shouldRemoveLineFromRouteName[routeType])
-            scheduledVehicle.line = scheduledVehicle.line.replace(" Line", "");
-          if (shouldDisplayTrainNumOnScheduled[routeType]) scheduledVehicle.displayNumber = actualRunNumber;
+        if (shouldRemoveLineFromRouteName[routeType])
+          scheduledVehicle.line = scheduledVehicle.line.replace(" Line", "");
+        if (shouldDisplayTrainNumOnScheduled[routeType]) scheduledVehicle.displayNumber = actualRunNumber;
 
-          const trainDirection = trainNumberToDirectionID[routeType]
-            ? trainNumberToDirectionID[routeType](actualRunNumber)
-            : 0;
+        const trainDirection = trainNumberToDirectionID[routeType]
+          ? trainNumberToDirectionID[routeType](actualRunNumber)
+          : 0;
 
-          scheduledVehicle.predictions.forEach((stop) => {
-            //adding stations to transitStatusV1 object
-            if (!transitStatusV1.stations[stop.stationID]) return; // this is probably a bus or something
+        scheduledVehicle.predictions.forEach((stop) => {
+          //adding stations to transitStatusV1 object
+          if (!transitStatusV1.stations[stop.stationID]) return; // this is probably a bus or something
 
-            const trainDirectionAtThisStop =
-              directionsDict[scheduledVehicle.lineCode]?.[stop.stationID]?.[trainDirection];
+          const trainDirectionAtThisStop =
+            directionsDict[scheduledVehicle.lineCode]?.[stop.stationID]?.[trainDirection];
 
-            if (!transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop]) return; // edge case with stations?
+          if (!transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop]) return; // edge case with stations?
 
-            if (transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.length > 12)
-              return; // too much!
+          if (transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.length > 12)
+            return; // too much!
 
-            transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.push({
-              runNumber: runNumber,
-              actualETA: stop.actualETA,
-              noETA: false,
-              realTime: false,
-              displayNumber: scheduledVehicle.displayNumber,
-              cancelled: cancelledTrains[actualRunNumber] ? true : undefined,
-              line: scheduledVehicle.line,
-              lineCode: scheduledVehicle.lineCode,
-              lineColor: scheduledVehicle.lineColor,
-              lineTextColor: scheduledVehicle.lineTextColor,
-              destination: scheduledVehicle.dest,
-              extra: { routeType }
-            });
+          transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.push({
+            runNumber: runNumber,
+            actualETA: stop.actualETA,
+            noETA: false,
+            realTime: false,
+            displayNumber: scheduledVehicle.displayNumber,
+            cancelled: cancelledTrains[actualRunNumber] ? true : undefined,
+            line: scheduledVehicle.line,
+            lineCode: scheduledVehicle.lineCode,
+            lineColor: scheduledVehicle.lineColor,
+            lineTextColor: scheduledVehicle.lineTextColor,
+            destination: stop.headsign ?? scheduledVehicle.dest,
+            extra: { routeType }
           });
-
-          transitStatusV1.trains[runNumber] = {
-            ...scheduledVehicle,
-            cancelled: cancelledTrains[runNumber] ? true : undefined
-          };
         });
+
+        transitStatusV1.trains[runNumber] = {
+          ...scheduledVehicle,
+          cancelled: cancelledTrains[runNumber] ? true : undefined
+        };
+      });
 
       return transitStatusV1;
     };
