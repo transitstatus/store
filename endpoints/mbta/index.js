@@ -237,11 +237,9 @@ const update = async () => {
         const runNumber = train.tripUpdate?.trip?.tripId;
         if (!runNumber) return;
 
-        const trainDestination =
-          trainRoute.routeTrips[train.tripUpdate?.trip?.tripId]?.headsign ??
-          (train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId
-            ? staticStopsData[train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId].stopName
-            : "Unknown");
+        const trainDestination = train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId
+          ? staticStopsData[train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId].stopName
+          : (trainRoute.routeTrips[train.tripUpdate?.trip?.tripId]?.headsign ?? "Unknown");
         const trainDirection = train.tripUpdate?.trip?.directionId;
 
         if (train.tripUpdate?.trip?.scheduleRelationship == 3) {
@@ -270,7 +268,7 @@ const update = async () => {
             (!isScheduled || shouldDisplayTrainNumOnScheduled[trainRoute.routeType]) &&
             trainNumberConversion[trainRoute.routeType]
               ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
-              : '',
+              : "",
           realTime: !isScheduled,
           deadMileage: isScheduled,
           line: shouldRemoveLineFromRouteName[trainRoute.routeType]
