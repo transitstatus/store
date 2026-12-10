@@ -145,7 +145,8 @@ const update = async () => {
     const trainNumberConversion = {
       0: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
       1: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
-      2: (tripID, consist) => tripID.split("-")[2]
+      2: (tripID, consist) => tripID.split("-")[2],
+      4: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID),
     };
     const trainNumberToDirectionID = { 2: (tripID) => (1 - parseInt(tripID)) % 2 };
 
