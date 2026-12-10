@@ -59,10 +59,11 @@ const update = async () => {
     const feeds = [
       { name: "buses", types: ["3"], scheduled: busSchData },
       { name: "trains", types: ["0", "1", "2"], scheduled: { ...subwaySchData, ...crSchData } },
+      //{ name: "trains", types: ["2"], scheduled: { ...crSchData } },
       { name: "ferries", types: ["4"], scheduled: ferrySchData }
     ];
 
-    const shouldUseDirections = { 2: true };
+    const shouldUsePlatforms = { 2: true };
     const shouldUseSchedules = { 2: true };
     const shouldRemoveLineFromRouteName = { 2: true };
 
@@ -282,6 +283,11 @@ const update = async () => {
               ? staticStopsData[stop.stopId]?.parentStation
               : stop.stopId;
 
+          const platform =
+            shouldUsePlatforms[trainRoute.routeType] && stop.stopId.split("-").length > 2
+              ? stop.stopId.split("-")[2]
+              : null;
+
           const trainDirectionAtThisStop = directionsDict[trainRoute.routeID]?.[actualStopID]?.[trainDirection];
 
           // stops are done in reverse order, which is why we can filter as we go instead of
@@ -291,10 +297,11 @@ const update = async () => {
 
           finalTrain.predictions.push({
             stationID: actualStopID,
-            stationName: staticStopsData[actualStopID].stopName,
+            platform: platform ? platform : undefined,
             actualETA: time,
             noETA: !time,
-            realTime: !isScheduled
+            realTime: !isScheduled,
+            platform: platform ? platform : undefined
           });
 
           if (transitStatusV1.stations[actualStopID]) {
@@ -303,6 +310,7 @@ const update = async () => {
               actualETA: time,
               noETA: !time,
               realTime: !isScheduled,
+              platform: platform ? platform : undefined,
               line: finalTrain.line,
               lineCode: finalTrain.lineCode,
               lineColor: finalTrain.lineColor,
