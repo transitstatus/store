@@ -81,6 +81,7 @@ const update = async () => {
     const shouldUsePlatforms = { 2: true };
     const shouldUseSchedules = { 2: true };
     const shouldRemoveLineFromRouteName = { 2: true };
+    const shouldDisplayTrainNumOnScheduled = { 2: true };
 
     const directionsSourceDict = {
       0: [
@@ -265,9 +266,11 @@ const update = async () => {
           lat: position.latitude,
           lon: position.longitude,
           heading: position.bearing,
-          displayNumber: trainNumberConversion[trainRoute.routeType]
-            ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
-            : undefined,
+          displayNumber:
+            (!isScheduled || shouldDisplayTrainNumOnScheduled[trainRoute.routeType]) &&
+            trainNumberConversion[trainRoute.routeType]
+              ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
+              : '',
           realTime: !isScheduled,
           deadMileage: isScheduled,
           line: shouldRemoveLineFromRouteName[trainRoute.routeType]
@@ -332,9 +335,10 @@ const update = async () => {
               actualETA: time,
               noETA: !time,
               realTime: !isScheduled,
-              displayNumber: trainNumberConversion[trainRoute.routeType]
-                ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
-                : undefined,
+              displayNumber:
+                (!isScheduled || shouldDisplayTrainNumOnScheduled[trainRoute.routeType]) && trainNumberConversion[trainRoute.routeType]
+                  ? trainNumberConversion[trainRoute.routeType](runNumber, consist)
+                  : undefined,
               platform: platform ? platform : undefined,
               line: finalTrain.line,
               lineCode: finalTrain.lineCode,
