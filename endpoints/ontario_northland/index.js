@@ -105,7 +105,7 @@ const updateFeed = async () => {
       finalOntarioNorthlandV1.lines[route.routeID] = {
         lineCode: route.routeID,
         lineNameShort: route.routeShortName,
-        lineNameLong: route.routeLongName,
+        lineNameLong: route.routeLongName.includes('Northlander') ? 'Northlander' : route.routeLongName,
         routeColor: route.routeColor,
         routeTextColor: route.routeTextColor,
         stations: route.routeStations,
@@ -154,7 +154,7 @@ const updateFeed = async () => {
       finalOntarioNorthlandV1.lines[route.routeID].hasActiveTrains = true;
 
       finalOntarioNorthlandV1.trains[runNumber] = {
-        line: route.routeLongName,
+        line: route.routeLongName.includes('Northlander') ? 'Northlander' : route.routeLongName,
         lineCode: route.routeID,
         lineColor: route.routeColor,
         lineTextColor: route.routeTextColor,
@@ -172,7 +172,7 @@ const updateFeed = async () => {
             depDelay: timeToUseDeparture ? (stopTime.departure ?? stopTime.arrival).delay * 1000 : null,
             noETA: !timeToUseDeparture,
             realTime: true,
-            line: route.routeLongName,
+            line: route.routeLongName.includes('Northlander') ? 'Northlander' : route.routeLongName,
             lineCode: route.routeID,
             lineColor: route.routeColor,
             lineTextColor: route.routeTextColor,
