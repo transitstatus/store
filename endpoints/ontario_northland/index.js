@@ -105,7 +105,7 @@ const updateFeed = async () => {
       finalOntarioNorthlandV1.lines[route.routeID] = {
         lineCode: route.routeID,
         lineNameShort: route.routeShortName,
-        lineNameLong: route.routeLongName.includes('Northlander') ? 'Northlander' : route.routeLongName,
+        lineNameLong: route.routeLongName,
         routeColor: route.routeColor,
         routeTextColor: route.routeTextColor,
         stations: route.routeStations,
