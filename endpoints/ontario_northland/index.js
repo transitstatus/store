@@ -212,6 +212,8 @@ const updateFeed = async () => {
         const scheduledVehicle = fetchedData.scheduledVehicles[runNumber];
         const actualRunNumber = runNumber.split(':')[0];
 
+        if (scheduledVehicle.line.includes('Northlander')) scheduledVehicle.line = 'Northlander';
+
         if (finalOntarioNorthlandV1.trains[actualRunNumber]) return; // train exists
 
         finalOntarioNorthlandV1.trains[actualRunNumber] = scheduledVehicle;
