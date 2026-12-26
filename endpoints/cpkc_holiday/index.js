@@ -111,9 +111,8 @@ const update = async () => {
     const now = new Date();
     const nowNumber = now.valueOf();
 
-    const trainData = await recursivelyRetryFetch(5);
+    //const trainData = await recursivelyRetryFetch(5);
     //const trainData = { "type": "FeatureCollection", "features": [{ "type": "Feature", "id": 4, "geometry": { "type": "Point", "coordinates": [-70.98922999994089, 45.62174999984324] }, "properties": { "OBJECTID": 4, "RunToCountry": "CA", "last_event_tms": "1:19PM EST", "last_event_trstn_nm": "NANTES", "lat_nbr": 45.62175, "lngtd_nbr": -70.98923, "train_dir": "W", "lead_loco": "CP2249" } }, { "type": "Feature", "id": 14, "geometry": { "type": "Point", "coordinates": [-79.90167999975664, 43.25232300018597] }, "properties": { "OBJECTID": 14, "RunToCountry": "US", "last_event_tms": "1:19PM EST", "last_event_trstn_nm": "", "lat_nbr": 43.252323, "lngtd_nbr": -79.90168, "train_dir": "", "lead_loco": "CP2246" } }] }
-    /*
     const trainData = {
       type: "FeatureCollection",
       features: [
@@ -121,7 +120,7 @@ const update = async () => {
           type: "Feature",
           id: 4,
           geometry: { type: "Point", coordinates: [-70.24974000036057, 45.62431700003747] },
-          properties: { OBJECTID: 4, RunToCountry: "CA", LightsOff: "Yes" }
+          properties: { OBJECTID: 4, RunToCountry: "CA", LightsOff: "False" }
         },
         {
           type: "Feature",
@@ -131,8 +130,7 @@ const update = async () => {
         }
       ]
     };
-    */
-
+    
     //fs.writeFileSync("./test.json", JSON.stringify(trainData, null, 2));
 
     if (!trainData) return false;
@@ -166,6 +164,8 @@ const update = async () => {
       shitsFucked: { shitIsFucked: false, message: "" },
       amtrakerStops: {}
     };
+
+    return transitStatusObject;
 
     (trainData.features ?? []).forEach((feature) => {
       const thisEngineMeta = engineMeta[feature?.properties?.OBJECTID];
@@ -275,7 +275,7 @@ const update = async () => {
       stations: {},
       lines: {},
       shitsFucked: { shitIsFucked: true, message: "There was an error fetching data from CPKC. This is us, not you." },
-      error: e.toString(),
+      error: e.toString()
     };
   }
 };

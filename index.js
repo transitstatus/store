@@ -48,6 +48,7 @@ fastify.after(() => {
     //'amtrak_fetch_proxy'
     //'gtfs_sch_acc', 'mbta'
     //'gtfs_sch_acc', 'ontario_northland'
+    //'cpkc_holiday'
   ];
   const exclude_from_root = [
     "gtfs_sch",
