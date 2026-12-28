@@ -148,7 +148,7 @@ const update = async () => {
       2: (tripID, consist) => tripID.split("-")[2],
       4: (tripID, consist) => (consist && consist.length > 0 ? consist[0]?.label : tripID)
     };
-    const trainNumberToDirectionID = { 2: (tripID) => (1 - (parseInt(tripID) % 2)) };
+    const trainNumberToDirectionID = { 2: (tripID) => 1 - (parseInt(tripID) % 2) };
 
     const processFeed = (routeTypes, scheduledVehicles, disabled) => {
       let transitStatusV1 = { trains: {}, stations: {}, lines: {}, alerts: [] };
@@ -252,11 +252,9 @@ const update = async () => {
         const runNumber = train.tripUpdate?.trip?.tripId;
         if (!runNumber) return;
 
-
         const finalStopID = train.tripUpdate?.stopTimeUpdate?.at(-1)?.stopId;
         const currentTrainHeadsignOrDestination =
-          (headsignsPerVehicleAndStation[runNumber]?.[train.tripUpdate?.stopTimeUpdate?.[0].stopId] ??
-          finalStopID)
+          (headsignsPerVehicleAndStation[runNumber]?.[train.tripUpdate?.stopTimeUpdate?.[0].stopId] ?? finalStopID)
             ? staticStopsData[finalStopID].stopName
             : (trainRoute.routeTrips[train.tripUpdate?.trip?.tripId]?.headsign ?? "Unknown");
         const trainDirection = train.tripUpdate?.trip?.directionId;
@@ -368,32 +366,6 @@ const update = async () => {
         transitStatusV1.trains[runNumber] = finalTrain;
       });
 
-      Object.keys(vehiclePositionsDict).forEach((vehicleID) => {
-        //console.log(vehicleID);
-        return; // need to look into ids first
-
-        const position = vehiclePositionsDict[vehicleID] ?? { latitude: 0, longitude: 0, bearing: 0 };
-        delete vehiclePositionsDict[vehicleID];
-
-        let finalTrain = {
-          lat: position.latitude,
-          lon: position.longitude,
-          heading: position.bearing,
-          realTime: false,
-          deadMileage: true,
-          line: "Dead Mileage",
-          lineCode: "DEADMILEAGE",
-          lineColor: "111111",
-          lineTextColor: "FFFFFF",
-          dest: "Nowhere",
-          predictions: [],
-          type: "train",
-          extra: { holidayChristmas: false, cabCar: vehicleID }
-        };
-
-        transitStatusV1.trains["DM-" + vehicleID] = finalTrain;
-      });
-
       Object.keys(transitStatusV1.trains).forEach((train) => {
         const trainData = transitStatusV1.trains[train];
 
@@ -448,7 +420,7 @@ const update = async () => {
         })
         .filter((alert) => alert);
 
-      transitStatusV1.lastUpdated = lastUpdated;
+      console.log(sortedScheduledVehicleNumbers);
 
       sortedScheduledVehicleNumbers.forEach((runNumber) => {
         const scheduledVehicle = scheduledVehicles[runNumber];
@@ -461,7 +433,7 @@ const update = async () => {
           : runNumber;
 
         if (transitStatusV1.trains[runNumber]) return; // train exists
-        if (cancelledTrains[runNumber]) return; // cancelled - TODO handle this better
+        //if (cancelledTrains[runNumber]) return; // cancelled - TODO handle this better
 
         if (shouldUseSchedules[routeType] !== true) return;
 
@@ -480,6 +452,7 @@ const update = async () => {
           const trainDirectionAtThisStop =
             directionsDict[scheduledVehicle.lineCode]?.[stop.stationID]?.[trainDirection];
 
+          //console.log(runNumber, transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop] ?? 'NO STATION')
           if (!transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop]) return; // edge case with stations?
 
           if (transitStatusV1.stations[stop.stationID].destinations[trainDirectionAtThisStop].trains.length > 12)
@@ -507,6 +480,33 @@ const update = async () => {
         };
       });
 
+      Object.keys(vehiclePositionsDict).forEach((vehicleID) => {
+        //console.log(vehicleID);
+        return; // need to look into ids first
+
+        const position = vehiclePositionsDict[vehicleID] ?? { latitude: 0, longitude: 0, bearing: 0 };
+        delete vehiclePositionsDict[vehicleID];
+
+        let finalTrain = {
+          lat: position.latitude,
+          lon: position.longitude,
+          heading: position.bearing,
+          realTime: false,
+          deadMileage: true,
+          line: "Dead Mileage",
+          lineCode: "DEADMILEAGE",
+          lineColor: "111111",
+          lineTextColor: "FFFFFF",
+          dest: "Nowhere",
+          predictions: [],
+          type: "train",
+          extra: { holidayChristmas: false, cabCar: vehicleID }
+        };
+
+        transitStatusV1.trains["DM-" + vehicleID] = finalTrain;
+      });
+
+      transitStatusV1.lastUpdated = lastUpdated;
       return transitStatusV1;
     };
 
