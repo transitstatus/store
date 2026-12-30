@@ -23,7 +23,7 @@
     "montreal_rem": { "scheduledVehicles": {} }
   },
   "variables": [
-    ["metra", "metra", 5],
+    ["metra", "metra", 1440, 5],
     ["bart", "bart"],
     ["brightline", "brightline"],
     ["ontario_northland", "ontario_northland"],
