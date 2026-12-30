@@ -19,7 +19,8 @@
     "mbta_bus": { "scheduledVehicles": {} },
     "mbta_subway": { "scheduledVehicles": {} },
     "mbta_cr": { "scheduledVehicles": {} },
-    "mbta_ferry": { "scheduledVehicles": {} }
+    "mbta_ferry": { "scheduledVehicles": {} },
+    "montreal_rem": { "scheduledVehicles": {} }
   },
   "variables": [
     ["metra", "metra"],
@@ -36,6 +37,7 @@
     ["mbta_bus", "mbta", 60],
     ["mbta_subway", "mbta", 60],
     ["mbta_cr", "mbta"],
-    ["mbta_ferry", "mbta", 720]
+    ["mbta_ferry", "mbta", 720],
+    ["montreal_rem", "montreal_rem", 720]
   ]
 }

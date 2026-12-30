@@ -103,7 +103,7 @@ const update = async () => {
       const trainDirection = isInbound ? "Inbound" : "Outbound";
 
       if (train.tripUpdate?.trip?.scheduleRelationship == 3) {
-        cancelledTrains[trainNumber] = true;
+        cancelledTrains[runNumber] = true;
         return;
       }
 
@@ -291,8 +291,10 @@ const update = async () => {
         const actualRunNumber = `${scheduledVehicle.lineCode.replaceAll("-", "")}-${trainNumber[0]}`;
 
         if (transitStatus.trains[actualRunNumber]) return; // train exists
-        if (cancelledTrains[actualRunNumber]) return; // cancelled - TODO handle this better
-        transitStatus.trains[actualRunNumber] = scheduledVehicle;
+        transitStatus.trains[actualRunNumber] = {
+          ...scheduledVehicle,
+          cancelled: cancelledTrains[actualRunNumber] ? true: undefined,
+        }
 
         const trainDirection = parseInt(actualRunNumber.split("-")[1]) % 2 == 0 ? "Inbound" : "Outbound";
 
@@ -315,6 +317,7 @@ const update = async () => {
             actualETA: stop.actualETA,
             noETA: false,
             realTime: false,
+            cancelled: cancelledTrains[actualRunNumber] ? true : undefined,
             line: scheduledVehicle.line,
             lineCode: scheduledVehicle.lineCode,
             lineColor: scheduledVehicle.lineColor,

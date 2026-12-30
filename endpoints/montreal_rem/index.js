@@ -1,0 +1,181 @@
+const protobuf = require("protobufjs");
+
+require("dotenv").config();
+
+const update = async () => {
+  const gtfsRealtimeRoot = await protobuf.load("gtfs-rt.proto");
+  const FeedMessage = gtfsRealtimeRoot.lookupType("transit_realtime.FeedMessage");
+
+  try {
+    const [alertsData] = await Promise.all(
+      [`https://storage.googleapis.com/transit-terminal-alerts-bucket-production/rem_montreal.pb`].map((url) =>
+        fetch(url).then(async (res) => {
+          if (!res.ok) {
+            const resText = await res.text();
+            console.log(`URL "${url}" invalid: ${resText}`);
+            return null;
+          }
+
+          const buf = await res.arrayBuffer();
+          const decoded = await FeedMessage.decode(new Uint8Array(buf));
+          return decoded;
+        })
+      )
+    );
+
+    const [staticStopsData, staticRoutesData, scheduledVehicles] = await Promise.all(
+      [
+        "https://gtfs.piemadd.com/data/montreal_rem/stops.json",
+        "https://gtfs.piemadd.com/data/montreal_rem/routes.json",
+        "http://localhost:3000/gtfs_sch_acc/montreal_rem/scheduledVehicles"
+      ].map((url) =>
+        fetch(url)
+          .then((res) => res.json())
+          .catch((e) => {
+            // likely pgm.sh getting blocked
+            //console.log(url);
+            console.log(e);
+          })
+      )
+    );
+
+    let transitStatus = { trains: {}, stations: {}, lines: {}, alerts: [] };
+
+    // adding lines
+    Object.values(staticRoutesData).forEach((route) => {
+      transitStatus.lines[route.routeID] = {
+        lineCode: route.routeID,
+        lineNameShort: route.routeShortName,
+        lineNameLong: route.routeLongName,
+        routeColor: route.routeColor,
+        routeTextColor: route.routeTextColor,
+        stations: route.routeStations,
+        hasActiveTrains: true
+      };
+    });
+
+    // adding parent stations
+    Object.values(staticStopsData).forEach((stop) => {
+      if (stop.parentStation.length > 0) return; // quai
+
+      transitStatus.stations[stop.stopID] = {
+        stationID: stop.stopID,
+        stationName: stop.stopName.replace("Station ", ""),
+        lat: stop.stopLat,
+        lon: stop.stopLon,
+        destinations: {}
+      };
+    });
+
+    // adding platforms (quais) to stations
+    Object.values(staticStopsData).forEach((stop) => {
+      if (!stop.stopID.includes("QUAI")) return; // not a platform
+
+      const platformNumber = stop.stopID.split("_")[4];
+
+      transitStatus.stations[stop.parentStation].destinations[`Quai ${platformNumber}`] = { trains: [] };
+    });
+
+    // alerts
+    transitStatus.alerts = alertsData.entity.map((alert) => {
+      const lineCode = alert.alert.informedEntity.length > 0 ? (alert.alert.informedEntity[0].routeId ?? null) : null;
+      const runNumber =
+        alert.alert.informedEntity.length > 0 ? (alert.alert.informedEntity[0].trip?.tripId ?? null) : null;
+      const stationID = alert.alert.informedEntity.length > 0 ? (alert.alert.informedEntity[0].stopId ?? null) : null;
+
+      const additionalRunNumbers = Object.keys(transitStatus.trains).filter((trainID) => {
+        const train = transitStatus.trains[trainID];
+        const stopIDs = train.predictions.map((prediction) => prediction.stationID);
+        if (lineCode == train.lineCode) return true;
+        if (stopIDs.includes(stationID)) return true;
+        return false;
+      });
+
+      const additionalStationIDs = Object.values(transitStatus.stations)
+        .filter((station) => {
+          const stationLines = Object.values(staticRoutesData)
+            .filter((line) => line.routeStations.includes(station.stationID))
+            .map((line) => line.routeID);
+          const stationTrains = Object.values(station.destinations).flatMap((direction) => direction.trains);
+
+          if (stationLines.includes(lineCode)) return true;
+          if (stationTrains.includes(runNumber)) return true;
+          return false;
+        })
+        .map((station) => station.stationID);
+
+      return {
+        id: alert.id,
+        lineCode,
+        runNumber,
+        stationID,
+        additionalRunNumbers,
+        additionalStationIDs,
+        title: alert.alert.headerText.translation[0].text,
+        message: alert.alert.descriptionText.translation[0].text
+          .replaceAll(/<[^>]*>/g, " ")
+          .replaceAll("&nbsp;", " ")
+          .replaceAll(/\s+/g, " ")
+          .trim()
+      };
+    });
+
+    const lastUpdated = new Date().toISOString();
+
+    transitStatus.lastUpdated = lastUpdated;
+
+    Object.keys(scheduledVehicles)
+      .sort((aTrip, bTrip) => {
+        return scheduledVehicles[aTrip].predictions[0].actualETA - scheduledVehicles[bTrip].predictions[0].actualETA;
+      })
+      .forEach((runNumber) => {
+        const scheduledVehicle = scheduledVehicles[runNumber];
+
+        scheduledVehicle.predicitions = scheduledVehicle.predictions.map((predicition) => {
+          return {
+            ...predicition,
+            stationID: staticStopsData[predicition.stationID]?.parentStation ?? predicition.stationID,
+            stationName: (
+              staticStopsData[staticStopsData[predicition.stationID]?.parentStation]?.stopName ??
+              predicition.stationName
+            ).replace("Station ", "")
+          };
+        });
+        scheduledVehicle.dest = scheduledVehicle.predicitions.at(-1).stationName;
+        scheduledVehicle.line = staticRoutesData[scheduledVehicle.lineCode].routeShortName;
+
+        transitStatus.trains[runNumber] = scheduledVehicle;
+
+        scheduledVehicle.predictions.forEach((stop) => {
+          //adding stations to transitStatus object
+          const actualStationID = staticStopsData[stop.stationID].parentStation;
+
+          if (!transitStatus.stations[actualStationID]) return;
+
+          const platformNumber = `Quai ${stop.stationID.split("_")[4]}`;
+
+          if (transitStatus.stations[actualStationID].destinations[platformNumber].trains.length > 12) return; // too much!
+
+          transitStatus.stations[actualStationID].destinations[platformNumber].trains.push({
+            runNumber: runNumber,
+            actualETA: stop.actualETA,
+            noETA: false,
+            realTime: false,
+            line: scheduledVehicle.line,
+            lineCode: scheduledVehicle.lineCode,
+            lineColor: scheduledVehicle.lineColor,
+            lineTextColor: scheduledVehicle.lineTextColor,
+            destination: scheduledVehicle.dest,
+            extra: {}
+          });
+        });
+      });
+
+    return { transitStatus, lastUpdated: lastUpdated };
+  } catch (e) {
+    console.log(e);
+    return false;
+  }
+};
+
+exports.update = update;
