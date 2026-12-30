@@ -23,7 +23,7 @@
     "montreal_rem": { "scheduledVehicles": {} }
   },
   "variables": [
-    ["metra", "metra"],
+    ["metra", "metra", 5],
     ["bart", "bart"],
     ["brightline", "brightline"],
     ["ontario_northland", "ontario_northland"],
@@ -38,6 +38,6 @@
     ["mbta_subway", "mbta", 60],
     ["mbta_cr", "mbta"],
     ["mbta_ferry", "mbta", 720],
-    ["montreal_rem", "montreal_rem", 720]
+    ["montreal_rem", "montreal_rem", 720, 0]
   ]
 }

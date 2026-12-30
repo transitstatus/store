@@ -1,6 +1,6 @@
 const protobuf = require("protobufjs");
 
-const updateFeed = async (feed, staticFeed, maxMinutes) => {
+const updateFeed = async (feed, staticFeed, maxMinutes, pastMinutes) => {
   //if (feed != 'metra') return false;
   if (feed == "mbta_bus") return { scheduledVehicles: {} };
 
@@ -113,7 +113,7 @@ const updateFeed = async (feed, staticFeed, maxMinutes) => {
         const lastStop = individualTrains[runNumber].predictions[individualTrains[runNumber].predictions.length - 1];
 
         if (
-          nowNumber < lastStop.actualETA + 1000 * 60 * 15 &&
+          nowNumber < lastStop.actualETA + 1000 * 60 * pastMinutes &&
           nowNumber + 1000 * 60 * maxMinutes >= firstStop.actualETA &&
           !scheduledVehicles[runNumber]
         ) {
@@ -134,9 +134,9 @@ const updateFeed = async (feed, staticFeed, maxMinutes) => {
   }
 };
 
-const updateFeedInd = async (feedKey, staticFeedKey, maxMinutes = 1440) => {
+const updateFeedInd = async (feedKey, staticFeedKey, maxMinutes = 1440, pastMinutes = 15) => {
   console.time(`GTFS schedules for ${feedKey}`);
-  const feedData = await updateFeed(feedKey, staticFeedKey, maxMinutes);
+  const feedData = await updateFeed(feedKey, staticFeedKey, maxMinutes, pastMinutes);
   console.timeEnd(`GTFS schedules for ${feedKey}`);
 
   return feedData;
