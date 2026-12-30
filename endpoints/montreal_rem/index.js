@@ -135,6 +135,8 @@ const update = async () => {
           return {
             ...prediction,
             stationID: staticStopsData[prediction.stationID]?.parentStation ?? prediction.stationID,
+            platform: prediction.stationID.split("_")[4],
+            headsign: undefined,
             stationName: (
               staticStopsData[staticStopsData[prediction.stationID]?.parentStation]?.stopName ??
               prediction.stationName
@@ -144,19 +146,15 @@ const update = async () => {
         scheduledVehicle.dest = scheduledVehicle.predictions.at(-1).stationName;
         scheduledVehicle.line = staticRoutesData[scheduledVehicle.lineCode].routeShortName;
 
-        transitStatus.trains[runNumber] = scheduledVehicle;
-
         scheduledVehicle.predictions.forEach((stop) => {
           //adding stations to transitStatus object
-          const actualStationID = staticStopsData[stop.stationID].parentStation;
+          if (!transitStatus.stations[stop.stationID]) return;
 
-          if (!transitStatus.stations[actualStationID]) return;
+          const platformNumber = `Quai ${stop.platform}`;
 
-          const platformNumber = `Quai ${stop.stationID.split("_")[4]}`;
+          if (transitStatus.stations[stop.stationID].destinations[platformNumber].trains.length > 12) return; // too much!
 
-          if (transitStatus.stations[actualStationID].destinations[platformNumber].trains.length > 12) return; // too much!
-
-          transitStatus.stations[actualStationID].destinations[platformNumber].trains.push({
+          transitStatus.stations[stop.stationID].destinations[platformNumber].trains.push({
             runNumber: runNumber,
             actualETA: stop.actualETA,
             noETA: false,
@@ -169,6 +167,16 @@ const update = async () => {
             extra: {}
           });
         });
+
+        // removing platform numbers
+        scheduledVehicle.predictions = scheduledVehicle.predictions.map((prediction) => {
+          return {
+            ...prediction,
+            platform: undefined,
+          };
+        });
+
+        transitStatus.trains[runNumber] = scheduledVehicle;
       });
 
     return { transitStatus, lastUpdated: lastUpdated };
