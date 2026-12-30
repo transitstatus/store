@@ -140,11 +140,13 @@ const update = async () => {
             stationName: (
               staticStopsData[staticStopsData[prediction.stationID]?.parentStation]?.stopName ??
               prediction.stationName
-            ).replace("Station ", "")
+            ).replace("Station ", ""),
+            realTime: true,
           };
         });
         scheduledVehicle.dest = scheduledVehicle.predictions.at(-1).stationName;
         scheduledVehicle.line = staticRoutesData[scheduledVehicle.lineCode].routeShortName;
+        scheduledVehicle.realTime = true; // sure
 
         scheduledVehicle.predictions.forEach((stop) => {
           //adding stations to transitStatus object
@@ -158,7 +160,7 @@ const update = async () => {
             runNumber: runNumber,
             actualETA: stop.actualETA,
             noETA: false,
-            realTime: false,
+            realTime: true,
             line: scheduledVehicle.line,
             lineCode: scheduledVehicle.lineCode,
             lineColor: scheduledVehicle.lineColor,
