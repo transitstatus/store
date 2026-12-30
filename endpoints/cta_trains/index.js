@@ -340,12 +340,12 @@ const processData = async () => {
         processedData.transitStatus.trains[runNumber] = {
           ...scheduledVehicle,
           cancelled: cancelledTrains[runNumber] ? true : undefined,
-          predictions: scheduledVehicle.predictions.map((predicition) => {
+          predictions: scheduledVehicle.predictions.map((prediction) => {
             return {
-              ...predicition,
-              stationID: stationsData[predicition.stationID]?.parentStation ?? predicition.stationID,
+              ...prediction,
+              stationID: stationsData[prediction.stationID]?.parentStation ?? prediction.stationID,
               stationName:
-                stationsData[stationsData[predicition.stationID]?.parentStation]?.stopName ?? predicition.stationName
+                stationsData[stationsData[prediction.stationID]?.parentStation]?.stopName ?? prediction.stationName
             };
           })
         };

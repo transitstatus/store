@@ -129,19 +129,19 @@ const update = async () => {
         return scheduledVehicles[aTrip].predictions[0].actualETA - scheduledVehicles[bTrip].predictions[0].actualETA;
       })
       .forEach((runNumber) => {
-        const scheduledVehicle = scheduledVehicles[runNumber];
+        let scheduledVehicle = scheduledVehicles[runNumber];
 
-        scheduledVehicle.predicitions = scheduledVehicle.predictions.map((predicition) => {
+        scheduledVehicle.predictions = scheduledVehicle.predictions.map((prediction) => {
           return {
-            ...predicition,
-            stationID: staticStopsData[predicition.stationID]?.parentStation ?? predicition.stationID,
+            ...prediction,
+            stationID: staticStopsData[prediction.stationID]?.parentStation ?? prediction.stationID,
             stationName: (
-              staticStopsData[staticStopsData[predicition.stationID]?.parentStation]?.stopName ??
-              predicition.stationName
+              staticStopsData[staticStopsData[prediction.stationID]?.parentStation]?.stopName ??
+              prediction.stationName
             ).replace("Station ", "")
           };
         });
-        scheduledVehicle.dest = scheduledVehicle.predicitions.at(-1).stationName;
+        scheduledVehicle.dest = scheduledVehicle.predictions.at(-1).stationName;
         scheduledVehicle.line = staticRoutesData[scheduledVehicle.lineCode].routeShortName;
 
         transitStatus.trains[runNumber] = scheduledVehicle;
